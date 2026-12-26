@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="French statutory minimum severance calculator (Rupture Conventionnelle) with 15-calendar-day cooling-off and 15-working-day DREETS approval timeline. 100% offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="French Severance Calc (FR) · Rupture Conventionnelle">
+  <meta property="og:description" content="Calculate French statutory minimum severance (1/4 and 1/3 month/yr), 2026 CSG/CRDS & 40% employer contribution, plus the 15-day cooling-off and DREETS timeline.">
+  <title>French Severance Calc (FR)</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./calc.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <main>
+    <header>
+      <div class="brand-group">
+        <strong id="appTitle" data-text="appTitle">French Severance Calc</strong>
+        <span class="region-badge" dir="ltr" data-text="regionTag">France · Code du travail</span>
+        <small class="ver-wrap" dir="ltr"><span id="version"></span> · Beta <span class="byline">by TaiOne</span></small>
+      </div>
+      <div class="header-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <div class="col-primary">
+        <section class="card hero-card" aria-live="polite">
+          <div class="hero-top">
+            <span class="hero-label" data-text="heroLabel">Statutory minimum severance</span>
+            <output id="statutoryOut" class="hero-amount" dir="ltr">0,00 €</output>
+            <div id="formulaDetail" class="hero-sub" dir="ltr"></div>
+          </div>
+
+          <div class="metrics-grid">
+            <div class="metric">
+              <span class="metric-label" data-text="netLabel">Est. net before income tax</span>
+              <output id="netOut" class="metric-val" dir="ltr">0,00 €</output>
+              <small id="csgNote" class="metric-sub" hidden></small>
+            </div>
+            <div class="metric">
+              <span class="metric-label" data-text="employerLabel">Est. employer total cost</span>
+              <output id="employerOut" class="metric-val" dir="ltr">0,00 €</output>
+              <small id="employerNote" class="metric-sub"></small>
+            </div>
+            <div class="metric">
+              <span class="metric-label" data-text="earliestEndLabel">Earliest contract end</span>
+              <output id="earliestEndOut" class="metric-val" dir="ltr">—</output>
+              <small id="durationNote" class="metric-sub"></small>
+            </div>
+          </div>
+
+          <div id="alertsBox" class="alerts" hidden></div>
+        </section>
+
+        <section class="card inputs-card">
+          <h2 class="card-heading" data-text="inputsHeading">1. Seniority &amp; salary</h2>
+
+          <div class="seniority-row">
+            <div class="field">
+              <label for="yearsInput" data-text="yearsLabel">Seniority (years)</label>
+              <div class="stepper">
+                <button id="yearsDec" type="button" aria-label="−1">−</button>
+                <input id="yearsInput" type="number" inputmode="numeric" min="0" max="50" step="1" value="5">
+                <button id="yearsInc" type="button" aria-label="+1">+</button>
+              </div>
+            </div>
+            <div class="field">
+              <label for="monthsInput" data-text="monthsLabel">Extra months</label>
+              <div class="stepper">
+                <button id="monthsDec" type="button" aria-label="−1">−</button>
+                <input id="monthsInput" type="number" inputmode="numeric" min="0" max="11" step="1" value="0">
+                <button id="monthsInc" type="button" aria-label="+1">+</button>
+              </div>
+            </div>
+          </div>
+
+          <details id="datesHelper" class="inline-helper">
+            <summary data-text="datesToggle">Compute seniority from dates</summary>
+            <div class="helper-body">
+              <div class="two-col">
+                <div class="field">
+                  <label for="startDate" data-text="startDateLabel">Hire date</label>
+                  <input id="startDate" type="date">
+                </div>
+                <div class="field">
+                  <label for="endDate" data-text="endDateLabel">Expected contract end</label>
+                  <input id="endDate" type="date">
+                </div>
+              </div>
+              <p id="datesError" class="inline-warn" hidden data-text="datesInvalid">End date must be on or after hire date.</p>
+              <button id="applyDates" type="button" class="btn-secondary" data-text="applyDates">Apply seniority</button>
+            </div>
+          </details>
+
+          <div class="field">
+            <label for="salaryInput" data-text="salaryLabel">Reference gross monthly salary (€)</label>
+            <input id="salaryInput" type="number" inputmode="decimal" min="0" step="50" placeholder="2500">
+            <small class="field-hint" data-text="salaryHint">Best of last 12 months or last 3 months (with pro-rated bonuses).</small>
+          </div>
+
+          <details id="refHelper" class="inline-helper">
+            <summary data-text="refToggle">Helper: compare 12-month vs 3-month average</summary>
+            <div class="helper-body">
+              <div class="two-col">
+                <div class="field">
+                  <label for="avg12Input" data-text="avg12Label">12-month gross average (€/mo)</label>
+                  <input id="avg12Input" type="number" inputmode="decimal" min="0" step="50" placeholder="2400">
+                </div>
+                <div class="field">
+                  <label for="avg3Input" data-text="avg3Label">3-month gross average (€/mo)</label>
+                  <input id="avg3Input" type="number" inputmode="decimal" min="0" step="50" placeholder="2500">
+                </div>
+              </div>
+              <div class="field">
+                <label for="bonusInput" data-text="bonusLabel">Annual / exceptional bonuses over 12m (€)</label>
+                <input id="bonusInput" type="number" inputmode="decimal" min="0" step="100" placeholder="1200">
+              </div>
+              <button id="applyRef" type="button" class="btn-secondary">Use higher average (0,00 €)</button>
+            </div>
+          </details>
+
+          <div class="field">
+            <label for="negotiatedInput" data-text="negotiatedLabel">Negotiated payout (€, optional)</label>
+            <input id="negotiatedInput" type="number" inputmode="decimal" min="0" step="100" placeholder="">
+            <small class="field-hint" data-text="negotiatedHint">Leave blank to compute statutory floor only.</small>
+          </div>
+
+          <div class="actions-row">
+            <button id="share" type="button" class="btn-primary" data-text="shareBtn">Share / copy summary</button>
+            <button id="sample" type="button" class="btn-secondary" data-text="sampleBtn">Load example</button>
+            <button id="reset" type="button" class="btn-ghost" data-text="resetBtn">Reset</button>
+          </div>
+        </section>
+      </div>
+
+      <div class="col-secondary">
+        <section class="card timeline-card">
+          <h2 class="card-heading" data-text="timelineHeading">2. Cooling-off &amp; DREETS timeline</h2>
+          <div class="field">
+            <label for="signatureDate" data-text="signatureLabel">Convention signature date</label>
+            <input id="signatureDate" type="date">
+          </div>
+          <ol id="timelineList" class="timeline"></ol>
+        </section>
+
+        <p class="disclaimer" data-text="disclaimer"></p>
+      </div>
+    </div>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <section class="help-section">
+      <h3 data-text="helpRegionTitle">Applicable jurisdiction: France</h3>
+      <p data-text="helpRegionBody"></p>
+      <h3 data-text="helpFormulaTitle">Severance &amp; reference salary</h3>
+      <p data-text="helpFormulaBody" data-rich="1"></p>
+      <h3 data-text="helpTimelineTitle">Cooling-off &amp; DREETS deadlines</h3>
+      <p data-text="helpTimelineBody" data-rich="1"></p>
+      <h3 data-text="helpTaxTitle">2026 social &amp; tax notes</h3>
+      <p data-text="helpTaxBody" data-rich="1"></p>
+    </section>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="fr-rupture-conv.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple" data-rich="1"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid" data-rich="1"></p>
+    <!-- /web:install -->
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=fr-rupture-conv&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastMsg"></span>
+    <button id="toastUndo" type="button" hidden data-text="undo">Undo</button>
+  </div>
+</body>
+</html>

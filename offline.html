@@ -1,0 +1,1826 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="French statutory minimum severance calculator (Rupture Conventionnelle) with 15-calendar-day cooling-off and 15-working-day DREETS approval timeline. 100% offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="French Severance Calc (FR) · Rupture Conventionnelle">
+  <meta property="og:description" content="Calculate French statutory minimum severance (1/4 and 1/3 month/yr), 2026 CSG/CRDS & 40% employer contribution, plus the 15-day cooling-off and DREETS timeline.">
+  <title>French Severance Calc (FR)</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --surface-soft: #edeae0;
+  --ink: #232d26;
+  --ink-soft: #535f57;
+  --accent: #26466d;
+  --accent-soft: #eaf0f6;
+  --warn-bg: #fbf2e1;
+  --warn-ink: #7a4b12;
+  --line: #dcd8cc;
+  --radius: 12px;
+  --tap-min: 44px;
+  font: 100%/1.5 system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+* { box-sizing: border-box; }
+:root { --top-gap: 40px; }
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(40px, 6svh, 72px); }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 24px; }
+}
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap))
+    max(14px, env(safe-area-inset-right))
+    max(20px, env(safe-area-inset-bottom))
+    max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  justify-items: center;
+}
+main {
+  width: min(100%, 62rem);
+  min-width: 0;
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+.brand-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+  min-width: 0;
+}
+.brand-group strong {
+  font-size: 1.08rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.region-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ver-wrap {
+  color: var(--ink-soft);
+  font-size: 0.84rem;
+  white-space: nowrap;
+  user-select: text;
+}
+.byline { opacity: 0.85; }
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+button, select, #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  font: inherit;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--surface-soft);
+  color: inherit;
+  padding: 8px 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+#language {
+  min-width: max(7.4rem, 112px);
+  max-width: none;
+  white-space: nowrap;
+  font-size: 0.95rem;
+}
+button:active { filter: brightness(0.92); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.workspace {
+  display: grid;
+  gap: 14px;
+  align-items: start;
+}
+@media (min-width: 860px) {
+  .workspace {
+    grid-template-columns: 1.05fr 0.95fr;
+    gap: 16px;
+  }
+}
+.col-primary, .col-secondary {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 16px;
+  min-width: 0;
+}
+.card-heading {
+  margin: 0 0 12px;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.hero-card {
+  display: grid;
+  gap: 12px;
+}
+.hero-top {
+  display: grid;
+  gap: 4px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.hero-label {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.hero-amount {
+  font-size: clamp(2rem, 6vw, 2.75rem);
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.hero-sub {
+  font-size: 0.88rem;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+  min-height: 1.35em;
+}
+
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 10px;
+}
+.metric {
+  background: var(--bg);
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: grid;
+  gap: 2px;
+  align-content: start;
+}
+.metric-label {
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+.metric-val {
+  font-size: 1.08rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.metric-sub {
+  font-size: 0.76rem;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.alerts {
+  display: grid;
+  gap: 6px;
+}
+.alert-item {
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+  border-radius: 10px;
+  padding: 8px 11px;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+.alert-info {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.inputs-card {
+  display: grid;
+  gap: 12px;
+}
+.seniority-row, .two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+@media (max-width: 420px) {
+  .two-col { grid-template-columns: 1fr; }
+}
+.field {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.field label {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+.field input {
+  width: 100%;
+  min-height: var(--tap-min);
+  padding: 8px 11px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.field-hint {
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+  line-height: 1.35;
+}
+.stepper {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  gap: 6px;
+  align-items: center;
+}
+.stepper button {
+  padding: 0;
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+.stepper input {
+  text-align: center;
+  padding-inline: 4px;
+}
+
+.inline-helper {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  padding: 0 12px;
+}
+.inline-helper summary {
+  padding: 10px 0;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--accent);
+  cursor: pointer;
+}
+.inline-helper[open] { padding-bottom: 12px; }
+.helper-body {
+  display: grid;
+  gap: 10px;
+  padding-top: 6px;
+}
+.inline-warn {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--warn-ink);
+}
+
+.actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+.btn-primary {
+  flex: 1 1 12rem;
+  background: var(--accent);
+  color: #ffffff;
+  font-weight: 600;
+}
+.btn-secondary {
+  flex: 0 1 auto;
+  background: var(--surface-soft);
+  color: var(--ink);
+  font-weight: 600;
+}
+.btn-ghost {
+  flex: 0 1 auto;
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--ink-soft);
+}
+
+.timeline-card {
+  display: grid;
+  gap: 12px;
+}
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.timeline-step {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+  align-items: start;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1px solid transparent;
+}
+.timeline-step.is-final {
+  background: var(--accent-soft);
+  border-color: #c5d4e5;
+}
+.step-num {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--accent);
+  font-size: 0.8rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  font-variant-numeric: tabular-nums;
+}
+.timeline-step.is-final .step-num {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+.step-body {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.step-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 10px;
+  align-items: baseline;
+}
+.step-title {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.step-date {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.step-sub {
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+.step-ext {
+  display: inline-block;
+  margin-top: 3px;
+  font-size: 0.78rem;
+  color: var(--warn-ink);
+  font-weight: 600;
+}
+
+.disclaimer {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+
+dialog {
+  color: inherit;
+  width: min(92vw, 31rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 0;
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+dialog::backdrop { background: #232d264d; }
+dialog form[method="dialog"] {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+h2 { margin: 0; }
+h3 { margin: 1rem 0 0.25rem; font-size: 0.98rem; }
+p { margin-top: 0.25rem; }
+.help-section { margin-bottom: 1rem; }
+#offline { display: block; margin-top: 1rem; text-align: center; text-decoration: none; }
+footer { border-top: 1px solid var(--line); margin-top: 1.5rem; padding-top: 1rem; font-size: 0.9rem; }
+.footer-links { display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; }
+.footer-links a { min-height: 44px; display: inline-flex; align-items: center; }
+footer a, summary { color: var(--accent); cursor: pointer; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+#update[hidden], #toastUndo[hidden], [hidden] { display: none; }
+#update { max-width: 100%; padding: 8px 12px; border-radius: 10px; background: var(--surface-soft); overflow-wrap: anywhere; }
+#update:disabled { opacity: 0.6; }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: 0.94rem; }
+#offline { overflow-wrap: anywhere; }
+
+#versions { margin-block: 1rem; border-block: 1px solid var(--line); overflow-wrap: anywhere; }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer; }
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 12px; font-size: 0.94rem; line-height: 1.5; }
+.current-version { font-weight: 600; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.85rem; color: var(--ink-soft); }
+#pastVersions a, #allVersions { display: flex; align-items: center; justify-content: center; font: inherit; color: inherit; background: var(--surface-soft); text-decoration: none; padding: 8px 12px; border-radius: 12px; min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation; }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word; }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer; }
+#versions :focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+#pastVersions a:active { opacity: 0.72; }
+
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.92rem;
+  max-width: min(92vw, 26rem);
+  box-shadow: 0 6px 20px #0003;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+#toast:popover-open, #toast.show { opacity: 1; pointer-events: auto; }
+#toastUndo {
+  min-width: 44px;
+  min-height: 36px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="brand-group">
+        <strong id="appTitle" data-text="appTitle">French Severance Calc</strong>
+        <span class="region-badge" dir="ltr" data-text="regionTag">France · Code du travail</span>
+        <small class="ver-wrap" dir="ltr"><span id="version"></span> · Beta <span class="byline">by TaiOne</span></small>
+      </div>
+      <div class="header-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <div class="col-primary">
+        <section class="card hero-card" aria-live="polite">
+          <div class="hero-top">
+            <span class="hero-label" data-text="heroLabel">Statutory minimum severance</span>
+            <output id="statutoryOut" class="hero-amount" dir="ltr">0,00 €</output>
+            <div id="formulaDetail" class="hero-sub" dir="ltr"></div>
+          </div>
+
+          <div class="metrics-grid">
+            <div class="metric">
+              <span class="metric-label" data-text="netLabel">Est. net before income tax</span>
+              <output id="netOut" class="metric-val" dir="ltr">0,00 €</output>
+              <small id="csgNote" class="metric-sub" hidden></small>
+            </div>
+            <div class="metric">
+              <span class="metric-label" data-text="employerLabel">Est. employer total cost</span>
+              <output id="employerOut" class="metric-val" dir="ltr">0,00 €</output>
+              <small id="employerNote" class="metric-sub"></small>
+            </div>
+            <div class="metric">
+              <span class="metric-label" data-text="earliestEndLabel">Earliest contract end</span>
+              <output id="earliestEndOut" class="metric-val" dir="ltr">—</output>
+              <small id="durationNote" class="metric-sub"></small>
+            </div>
+          </div>
+
+          <div id="alertsBox" class="alerts" hidden></div>
+        </section>
+
+        <section class="card inputs-card">
+          <h2 class="card-heading" data-text="inputsHeading">1. Seniority &amp; salary</h2>
+
+          <div class="seniority-row">
+            <div class="field">
+              <label for="yearsInput" data-text="yearsLabel">Seniority (years)</label>
+              <div class="stepper">
+                <button id="yearsDec" type="button" aria-label="−1">−</button>
+                <input id="yearsInput" type="number" inputmode="numeric" min="0" max="50" step="1" value="5">
+                <button id="yearsInc" type="button" aria-label="+1">+</button>
+              </div>
+            </div>
+            <div class="field">
+              <label for="monthsInput" data-text="monthsLabel">Extra months</label>
+              <div class="stepper">
+                <button id="monthsDec" type="button" aria-label="−1">−</button>
+                <input id="monthsInput" type="number" inputmode="numeric" min="0" max="11" step="1" value="0">
+                <button id="monthsInc" type="button" aria-label="+1">+</button>
+              </div>
+            </div>
+          </div>
+
+          <details id="datesHelper" class="inline-helper">
+            <summary data-text="datesToggle">Compute seniority from dates</summary>
+            <div class="helper-body">
+              <div class="two-col">
+                <div class="field">
+                  <label for="startDate" data-text="startDateLabel">Hire date</label>
+                  <input id="startDate" type="date">
+                </div>
+                <div class="field">
+                  <label for="endDate" data-text="endDateLabel">Expected contract end</label>
+                  <input id="endDate" type="date">
+                </div>
+              </div>
+              <p id="datesError" class="inline-warn" hidden data-text="datesInvalid">End date must be on or after hire date.</p>
+              <button id="applyDates" type="button" class="btn-secondary" data-text="applyDates">Apply seniority</button>
+            </div>
+          </details>
+
+          <div class="field">
+            <label for="salaryInput" data-text="salaryLabel">Reference gross monthly salary (€)</label>
+            <input id="salaryInput" type="number" inputmode="decimal" min="0" step="50" placeholder="2500">
+            <small class="field-hint" data-text="salaryHint">Best of last 12 months or last 3 months (with pro-rated bonuses).</small>
+          </div>
+
+          <details id="refHelper" class="inline-helper">
+            <summary data-text="refToggle">Helper: compare 12-month vs 3-month average</summary>
+            <div class="helper-body">
+              <div class="two-col">
+                <div class="field">
+                  <label for="avg12Input" data-text="avg12Label">12-month gross average (€/mo)</label>
+                  <input id="avg12Input" type="number" inputmode="decimal" min="0" step="50" placeholder="2400">
+                </div>
+                <div class="field">
+                  <label for="avg3Input" data-text="avg3Label">3-month gross average (€/mo)</label>
+                  <input id="avg3Input" type="number" inputmode="decimal" min="0" step="50" placeholder="2500">
+                </div>
+              </div>
+              <div class="field">
+                <label for="bonusInput" data-text="bonusLabel">Annual / exceptional bonuses over 12m (€)</label>
+                <input id="bonusInput" type="number" inputmode="decimal" min="0" step="100" placeholder="1200">
+              </div>
+              <button id="applyRef" type="button" class="btn-secondary">Use higher average (0,00 €)</button>
+            </div>
+          </details>
+
+          <div class="field">
+            <label for="negotiatedInput" data-text="negotiatedLabel">Negotiated payout (€, optional)</label>
+            <input id="negotiatedInput" type="number" inputmode="decimal" min="0" step="100" placeholder="">
+            <small class="field-hint" data-text="negotiatedHint">Leave blank to compute statutory floor only.</small>
+          </div>
+
+          <div class="actions-row">
+            <button id="share" type="button" class="btn-primary" data-text="shareBtn">Share / copy summary</button>
+            <button id="sample" type="button" class="btn-secondary" data-text="sampleBtn">Load example</button>
+            <button id="reset" type="button" class="btn-ghost" data-text="resetBtn">Reset</button>
+          </div>
+        </section>
+      </div>
+
+      <div class="col-secondary">
+        <section class="card timeline-card">
+          <h2 class="card-heading" data-text="timelineHeading">2. Cooling-off &amp; DREETS timeline</h2>
+          <div class="field">
+            <label for="signatureDate" data-text="signatureLabel">Convention signature date</label>
+            <input id="signatureDate" type="date">
+          </div>
+          <ol id="timelineList" class="timeline"></ol>
+        </section>
+
+        <p class="disclaimer" data-text="disclaimer"></p>
+      </div>
+    </div>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <section class="help-section">
+      <h3 data-text="helpRegionTitle">Applicable jurisdiction: France</h3>
+      <p data-text="helpRegionBody"></p>
+      <h3 data-text="helpFormulaTitle">Severance &amp; reference salary</h3>
+      <p data-text="helpFormulaBody" data-rich="1"></p>
+      <h3 data-text="helpTimelineTitle">Cooling-off &amp; DREETS deadlines</h3>
+      <p data-text="helpTimelineBody" data-rich="1"></p>
+      <h3 data-text="helpTaxTitle">2026 social &amp; tax notes</h3>
+      <p data-text="helpTaxBody" data-rich="1"></p>
+    </section>
+
+    <p data-text="fixedVersion"></p>
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=fr-rupture-conv&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastMsg"></span>
+    <button id="toastUndo" type="button" hidden data-text="undo">Undo</button>
+  </div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+// (A) Hard Region-Restricted App (France - FR): French (fr) + English (en), safe fallback to en.
+const messages = {
+  "en": {
+    "name": "English",
+    "appTitle": "French Severance Calc",
+    "regionTag": "France · Code du travail",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help",
+    "close": "Close",
+    "heroLabel": "Statutory minimum severance",
+    "heroSubFormula": "{detail}",
+    "netLabel": "Est. net before income tax",
+    "csgLabel": "CSG/CRDS (9.7% supra-legal)",
+    "employerLabel": "Est. employer total cost",
+    "employerContribNote": "Incl. {amount} employer contrib. (40%)",
+    "earliestEndLabel": "Earliest contract end",
+    "earliestEndDuration": "{days} calendar days total",
+    "inputsHeading": "1. Seniority & salary",
+    "yearsLabel": "Seniority (years)",
+    "monthsLabel": "Extra months",
+    "datesToggle": "Compute seniority from dates",
+    "startDateLabel": "Hire date",
+    "endDateLabel": "Expected contract end",
+    "applyDates": "Apply seniority",
+    "datesInvalid": "End date must be on or after hire date.",
+    "salaryLabel": "Reference gross monthly salary (€)",
+    "salaryHint": "Best of last 12 months or last 3 months (with pro-rated bonuses).",
+    "refToggle": "Helper: compare 12-month vs 3-month average",
+    "avg12Label": "12-month gross average (€/mo)",
+    "avg3Label": "3-month gross average (€/mo)",
+    "bonusLabel": "Annual / exceptional bonuses over 12m (€)",
+    "applyRef": "Use higher average ({amount})",
+    "negotiatedLabel": "Negotiated payout (€, optional)",
+    "negotiatedHint": "Leave blank to compute statutory floor only.",
+    "belowMinWarning": "Below the statutory floor ({min}): DREETS will reject homologation under this amount.",
+    "shortSeniorityNote": "Under 8 months: rupture conventionnelle still prorates 1/4 month per year of service.",
+    "pass2Warning": "Above 2 PASS ({limit}): excess over 2 PASS is subject to full social security contributions (not deducted above).",
+    "pass10Warning": "Above 10 PASS ({limit}): total exemption is lost; full payout is subject to social security contributions from €1.",
+    "taxableIRNote": "Estimated taxable excess for income tax (IR): {amount} (above statutory / 50% / 2× annual cap).",
+    "timelineHeading": "2. Cooling-off & DREETS timeline",
+    "signatureLabel": "Convention signature date",
+    "step1Title": "Convention signed",
+    "step1Sub": "Day 0 — bilateral agreement",
+    "step2Title": "Cooling-off ends (15 calendar days)",
+    "step2Sub": "Retraction possible until midnight (Art. L1237-13)",
+    "step2Extended": "Extended +{days}d to next working day (Art. R1231-1)",
+    "step3Title": "Earliest TéléRC filing to DREETS",
+    "step3Sub": "Submit online after cooling-off expires",
+    "step4Title": "Tacit DREETS approval (15 working days)",
+    "step4Sub": "Mon–Sat excluding French public holidays (Art. L1237-14)",
+    "step4Extended": "Extended +{days}d from Saturday (Art. R1231-1)",
+    "step5Title": "Earliest contract end date",
+    "step5Sub": "Day after DREETS homologation",
+    "shareBtn": "Share / copy summary",
+    "sampleBtn": "Load example",
+    "resetBtn": "Reset",
+    "undo": "Undo",
+    "copiedToast": "Summary copied to clipboard.",
+    "sharedToast": "Summary shared.",
+    "resetToast": "Inputs cleared.",
+    "restoredToast": "Previous values restored.",
+    "exampleToast": "Sample scenario loaded (12y 6m · €3,200).",
+    "disclaimer": "Local-only indicative estimate — not legal or tax advice. 2026 French rules: Code du travail (Art. L1234-9, R1234-2, R1234-4, L1237-13, L1237-14, R1231-1), PASS 2026 (€48,060), LFSS 2026 (40% employer contribution, 9.7% CSG/CRDS). Always check your Convention Collective, which may set a higher minimum.",
+    "helpRegionTitle": "Applicable jurisdiction: France",
+    "helpRegionBody": "This tool applies exclusively to French permanent contracts (CDI) governed by the French Code du travail (mainland public holidays; Alsace-Moselle adds Good Friday & Dec 26).",
+    "helpFormulaTitle": "Severance & reference salary",
+    "helpFormulaBody": "Statutory floor: **1/4 month per year** up to 10 years, plus **1/3 month per year** beyond 10 years (prorated by completed months). Reference salary is the **higher** of the 12-month average or 3-month average (with annual bonuses pro-rated 1/12 per month).",
+    "helpTimelineTitle": "Cooling-off & DREETS deadlines",
+    "helpTimelineBody": "After signing, both parties have **15 calendar days** to withdraw (extended to the next working day if ending on Saturday, Sunday, or a public holiday). Then DREETS has **15 working days (jours ouvrables)** to approve; silence equals tacit approval. Contract ends **no earlier than the day after** approval.",
+    "helpTaxTitle": "2026 social & tax notes",
+    "helpTaxBody": "Up to the statutory (or conventional) floor within 2 PASS (€96,120), payout is exempt from CSG/CRDS and social contributions. Any supra-legal surplus is subject to **9.7% CSG/CRDS**. Since Jan 1, 2026 (LFSS 2026), employers owe a **40% contribution** on the SS-exempt portion.",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "installApple": "In Safari, tap **Share** → **Add to Home Screen** → **Add**.",
+    "installAndroid": "In Chrome, open the **⋮** menu and choose **Install** or **Add to Home screen**.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "otherApps": "View other apps by TaiOne ↗",
+    "feedback": "Report issue / suggestion / wish",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "summaryHeader": "Rupture Conventionnelle — Simulation (FR 2026)",
+    "summarySeniority": "Seniority: {y}y {m}m | Ref salary: {sal}",
+    "summaryStatutory": "Statutory minimum: {min}",
+    "summaryNegotiated": "Negotiated gross: {gross} | Est. net (pre-IR): {net}",
+    "summaryEmployer": "Employer contrib. (40%): {contrib} | Total cost: {total}",
+    "summaryTimeline": "Signed {sig} → Retraction ends {ret} → TéléRC {send} → Homologation {hom} → End ≥ {end}",
+    "factorDetail": "{y}y {m}m ({factor} mo × {sal})"
+  },
+  "fr": {
+    "name": "Français",
+    "appTitle": "Calcul Rupture Conv.",
+    "regionTag": "France · Code du travail",
+    "language": "Langue",
+    "auto": "Automatique",
+    "help": "Aide",
+    "close": "Fermer",
+    "heroLabel": "Indemnité légale minimale",
+    "heroSubFormula": "{detail}",
+    "netLabel": "Net estimé avant IR",
+    "csgLabel": "CSG/CRDS (9,7 % supra-légale)",
+    "employerLabel": "Coût total employeur estimé",
+    "employerContribNote": "Dont {amount} de contrib. patronale (40 %)",
+    "earliestEndLabel": "Fin de contrat au plus tôt",
+    "earliestEndDuration": "{days} jours calendaires au total",
+    "inputsHeading": "1. Ancienneté et salaire",
+    "yearsLabel": "Ancienneté (années)",
+    "monthsLabel": "Mois en plus",
+    "datesToggle": "Calculer l’ancienneté par dates",
+    "startDateLabel": "Date d’entrée",
+    "endDateLabel": "Date de fin envisagée",
+    "applyDates": "Appliquer l’ancienneté",
+    "datesInvalid": "La date de fin doit être postérieure à la date d’entrée.",
+    "salaryLabel": "Salaire mensuel brut de référence (€)",
+    "salaryHint": "Moyenne la plus favorable des 12 derniers mois ou des 3 derniers mois (+ primes au prorata).",
+    "refToggle": "Aide : comparer 12 mois vs 3 mois",
+    "avg12Label": "Moyenne brute sur 12 mois (€/mois)",
+    "avg3Label": "Moyenne brute sur 3 mois (€/mois)",
+    "bonusLabel": "Primes annuelles / exceptionnelles sur 12 mois (€)",
+    "applyRef": "Retenir la meilleure ({amount})",
+    "negotiatedLabel": "Montant négocié (€, optionnel)",
+    "negotiatedHint": "Laisser vide pour calculer uniquement le plancher légal.",
+    "belowMinWarning": "Inférieur au plancher légal ({min}) : la DREETS refusera l’homologation sous ce montant.",
+    "shortSeniorityNote": "Moins de 8 mois : en rupture conventionnelle, l’indemnité reste calculée au prorata (1/4 de mois par année).",
+    "pass2Warning": "Au-delà de 2 PASS ({limit}) : la fraction excédentaire est soumise aux cotisations sociales (non déduites ci-dessus).",
+    "pass10Warning": "Au-delà de 10 PASS ({limit}) : perte totale d’exonération ; cotisations sociales dès le 1er euro.",
+    "taxableIRNote": "Fraction estimée soumise à l’impôt sur le revenu (IR) : {amount} (au-delà du plafond légal / 50 % / 2× annuel).",
+    "timelineHeading": "2. Calendrier rétractation & DREETS",
+    "signatureLabel": "Date de signature de la convention",
+    "step1Title": "Signature de la convention",
+    "step1Sub": "Jour J — accord des deux parties",
+    "step2Title": "Fin du délai de rétractation (15 jours calendaires)",
+    "step2Sub": "Rétractation possible jusqu’à minuit (art. L1237-13)",
+    "step2Extended": "Prorogé +{days} j au premier jour ouvrable suivant (art. R1231-1)",
+    "step3Title": "Envoi possible sur TéléRC (DREETS)",
+    "step3Sub": "À compter du lendemain de la fin de rétractation",
+    "step4Title": "Homologation tacite DREETS (15 jours ouvrables)",
+    "step4Sub": "Lun–Sam hors jours fériés légaux (art. L1237-14)",
+    "step4Extended": "Prorogé +{days} j depuis un samedi (art. R1231-1)",
+    "step5Title": "Date de fin de contrat au plus tôt",
+    "step5Sub": "Lendemain de la date d’homologation",
+    "shareBtn": "Partager / copier le résumé",
+    "sampleBtn": "Charger un exemple",
+    "resetBtn": "Réinitialiser",
+    "undo": "Annuler",
+    "copiedToast": "Résumé copié dans le presse-papiers.",
+    "sharedToast": "Résumé partagé.",
+    "resetToast": "Saisie réinitialisée.",
+    "restoredToast": "Valeurs précédentes rétablies.",
+    "exampleToast": "Exemple chargé (12 ans 6 mois · 3 200 €).",
+    "disclaimer": "Simulation indicative réalisée 100 % localement sur votre appareil. Ne constitue pas un avis juridique ou fiscal. Barèmes 2026 : Code du travail (art. L1234-9, R1234-2, R1234-4, L1237-13, L1237-14, R1231-1), PASS 2026 (48 060 €), LFSS 2026 (contribution patronale 40 %, CSG/CRDS 9,7 %). Vérifiez toujours votre convention collective.",
+    "helpRegionTitle": "Zone applicable : France",
+    "helpRegionBody": "Outil dédié aux CDI relevant du Code du travail français (11 jours fériés nationaux ; Alsace-Moselle : Vendredi saint et 26 déc. en plus).",
+    "helpFormulaTitle": "Indemnité et salaire de référence",
+    "helpFormulaBody": "Plancher légal : **1/4 de mois par année** jusqu’à 10 ans, puis **1/3 de mois par année** au-delà (au prorata des mois complets). Le salaire de référence est le **plus avantageux** entre la moyenne des 12 derniers mois et celle des 3 derniers mois (primes annuelles à 1/12 par mois).",
+    "helpTimelineTitle": "Délais rétractation et DREETS",
+    "helpTimelineBody": "Après signature, chaque partie dispose de **15 jours calendaires** pour se rétracter (prorogés au premier jour ouvrable suivant si le 15e jour tombe un samedi, dimanche ou jour férié). La DREETS instruit ensuite sous **15 jours ouvrables** (homologation tacite à l’issue). Le contrat prend fin **au plus tôt le lendemain** de l’homologation.",
+    "helpTaxTitle": "Régime social et fiscal 2026",
+    "helpTaxBody": "Jusqu’au montant légal (ou conventionnel) et dans la limite de 2 PASS (96 120 €), l’indemnité est exonérée de CSG/CRDS et cotisations. La part supra-légale est soumise à **9,7 % de CSG/CRDS**. Depuis le 1er janvier 2026 (LFSS 2026), l’employeur acquitte une **contribution patronale de 40 %** sur la part exonérée.",
+    "pastTitle": "Historique des versions",
+    "pastCurrent": "Version actuelle",
+    "pastHint": "Ouvrez une version fixe dans un nouvel onglet avec ses propres réglages ou téléchargez le fichier HTML. La version actuelle reste inchangée.",
+    "openPast": "Ouvrir",
+    "savePast": "Télécharger",
+    "pastAll": "Voir toutes les versions",
+    "pastLoading": "Chargement…",
+    "pastEmpty": "Aucune version antérieure disponible.",
+    "pastUnavailable": "Vérifiez votre connexion et rouvrez l’historique.",
+    "installApple": "Dans Safari, touchez **Partager** → **Sur l’écran d’accueil** → **Ajouter**.",
+    "installAndroid": "Dans Chrome, ouvrez le menu **⋮**, choisissez **Installer** ou **Ajouter à l’écran d’accueil**.",
+    "download": "Télécharger le fichier HTML hors ligne",
+    "browserUpdates": "Le navigateur recherche les mises à jour à chaque ouverture.",
+    "updates": "Pour mettre à jour l’application installée, choisissez « Rechercher et installer les mises à jour ». La mise à jour prendra effet à la prochaine ouverture.",
+    "downloadHelp": "Enregistre la version actuelle en HTML hors ligne sans mettre à jour l’application installée. Téléchargez à nouveau le fichier après la mise à jour.",
+    "fixedVersion": "Le fichier HTML ne se met jamais à jour automatiquement, même en ligne. Téléchargez-le à nouveau pour obtenir une version plus récente.",
+    "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
+    "otherApps": "Voir les autres applications de TaiOne ↗",
+    "feedback": "Signaler un bug / suggestion / idée",
+    "checkUpdate": "Rechercher et installer les mises à jour",
+    "checking": "Vérification…",
+    "latest": "La version est à jour.",
+    "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez.",
+    "summaryHeader": "Rupture Conventionnelle — Simulation (FR 2026)",
+    "summarySeniority": "Ancienneté : {y} ans {m} mois | Salaire réf. : {sal}",
+    "summaryStatutory": "Plancher légal : {min}",
+    "summaryNegotiated": "Brut négocié : {gross} | Net estimé (avant IR) : {net}",
+    "summaryEmployer": "Contrib. patronale (40 %) : {contrib} | Coût total : {total}",
+    "summaryTimeline": "Signature {sig} → Fin rétract. {ret} → TéléRC {send} → Homologation {hom} → Fin ≥ {end}",
+    "factorDetail": "{y}a {m}m ({factor} mois × {sal})"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base] = tag.toLowerCase().replaceAll('_', '-').split('-');
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// French statutory constants (2026): Code du travail & LFSS 2026
+const CONSTANTS_2026 = Object.freeze({
+  year: 2026,
+  PASS: 48060,
+  SS_EXEMPT_LIMIT: 96120,          // 2 PASS
+  IR_PASS_CAP: 288360,             // 6 PASS
+  SS_TOTAL_LOSS_THRESHOLD: 480600, // 10 PASS
+  CSG_CRDS_RATE: 0.097,            // 9.2% CSG + 0.5% CRDS
+  EMPLOYER_CONTRIB_RATE: 0.40      // LFSS 2026: 40% contribution patronale
+});
+
+function roundCents(n) {
+  return Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+}
+
+function clampInt(val, min, max) {
+  const n = Math.floor(Number(val));
+  if (!Number.isFinite(n)) return min;
+  return Math.min(max, Math.max(min, n));
+}
+
+function parseNonNegNumber(val) {
+  if (val === '' || val === null || val === undefined) return 0;
+  const n = Number(String(val).replace(',', '.').replace(/\s+/g, ''));
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
+// Compute best reference salary under Art. R1234-4: max(12m average, 3m average + bonus/12)
+function computeReferenceSalary(avg12Raw, avg3Raw, annualBonusRaw) {
+  const avg12 = parseNonNegNumber(avg12Raw);
+  const avg3 = parseNonNegNumber(avg3Raw);
+  const annualBonus = parseNonNegNumber(annualBonusRaw);
+  const opt12 = roundCents(avg12);
+  const opt3 = roundCents(avg3 + annualBonus / 12);
+  const best = Math.max(opt12, opt3);
+  const bestOption = opt12 >= opt3 ? '12m' : '3m';
+  return { opt12, opt3, best, bestOption };
+}
+
+// Compute completed years and months between two YYYY-MM-DD dates (inclusive of full months)
+function computeSeniorityFromDates(startISO, endISO) {
+  const s = parseISODateUTC(startISO);
+  const e = parseISODateUTC(endISO);
+  if (!s || !e || e.getTime() < s.getTime()) return null;
+  let years = e.getUTCFullYear() - s.getUTCFullYear();
+  let months = e.getUTCMonth() - s.getUTCMonth();
+  let days = e.getUTCDate() - s.getUTCDate();
+  if (days < 0) {
+    months -= 1;
+  }
+  if (months < 0) {
+    years -= 1;
+    months += 12;
+  }
+  const totalMonths = years * 12 + months;
+  return {
+    years: Math.min(50, Math.max(0, years)),
+    months: Math.max(0, months),
+    totalMonths
+  };
+}
+
+// Statutory minimum severance (Art. L1234-9, R1234-2, L1237-13) + 2026 social/tax estimates
+function computeSeverance(input) {
+  const years = clampInt(input?.years ?? 0, 0, 50);
+  const months = clampInt(input?.months ?? 0, 0, 11);
+  const refSalary = parseNonNegNumber(input?.refSalary ?? 0);
+  const negotiatedRaw = input?.negotiatedGross;
+  const hasNegotiated = negotiatedRaw !== '' && negotiatedRaw !== null && negotiatedRaw !== undefined && Number.isFinite(Number(String(negotiatedRaw).replace(',', '.'))) && Number(String(negotiatedRaw).replace(',', '.')) > 0;
+  const negotiatedInput = hasNegotiated ? parseNonNegNumber(negotiatedRaw) : null;
+
+  const seniorityYears = years + months / 12;
+  const firstTenYears = Math.min(seniorityYears, 10);
+  const beyondTenYears = Math.max(0, seniorityYears - 10);
+  const firstTenFactor = firstTenYears * 0.25;
+  const beyondTenFactor = beyondTenYears / 3;
+  const totalFactor = firstTenFactor + beyondTenFactor;
+
+  const statutoryMin = roundCents(totalFactor * refSalary);
+  const belowMinimum = hasNegotiated && negotiatedInput < statutoryMin;
+  const effectiveGross = hasNegotiated ? Math.max(negotiatedInput, statutoryMin) : statutoryMin;
+  const supraLegal = Math.max(0, roundCents(effectiveGross - statutoryMin));
+
+  const { SS_EXEMPT_LIMIT, IR_PASS_CAP, SS_TOTAL_LOSS_THRESHOLD, CSG_CRDS_RATE, EMPLOYER_CONTRIB_RATE } = CONSTANTS_2026;
+  const exceeds10Pass = effectiveGross > SS_TOTAL_LOSS_THRESHOLD;
+
+  // IR exemption limit (Art. 80 duodecies CGI): max(legal, 50% indemnity, 2x prior annual gross), last two capped at 6 PASS
+  const annualGrossProxy = refSalary * 12;
+  const irOption2 = Math.min(IR_PASS_CAP, roundCents(effectiveGross * 0.5));
+  const irOption3 = Math.min(IR_PASS_CAP, roundCents(annualGrossProxy * 2));
+  const irExemptLimit = Math.max(statutoryMin, irOption2, irOption3);
+  const taxableIR = Math.max(0, roundCents(effectiveGross - irExemptLimit));
+
+  // Social security & CSG/CRDS
+  let ssExemptAmount = 0;
+  let csgCrdsAmount = 0;
+  let exceeds2Pass = false;
+
+  if (exceeds10Pass) {
+    ssExemptAmount = 0;
+    exceeds2Pass = true;
+    csgCrdsAmount = roundCents(effectiveGross * CSG_CRDS_RATE);
+  } else {
+    const ssLimit = Math.min(SS_EXEMPT_LIMIT, irExemptLimit);
+    ssExemptAmount = Math.min(effectiveGross, ssLimit);
+    exceeds2Pass = effectiveGross > ssLimit;
+    const csgExemptLimit = Math.min(statutoryMin, ssLimit);
+    const csgBase = Math.max(0, roundCents(effectiveGross - csgExemptLimit));
+    csgCrdsAmount = roundCents(csgBase * CSG_CRDS_RATE);
+  }
+
+  const ssTaxableExcess = Math.max(0, roundCents(effectiveGross - ssExemptAmount));
+  const employerContrib40 = roundCents(ssExemptAmount * EMPLOYER_CONTRIB_RATE);
+  const estimatedNetBeforeIR = Math.max(0, roundCents(effectiveGross - csgCrdsAmount));
+  const estimatedEmployerTotal = roundCents(effectiveGross + employerContrib40);
+
+  return {
+    years,
+    months,
+    totalMonths: years * 12 + months,
+    seniorityYears,
+    firstTenYears,
+    beyondTenYears,
+    firstTenFactor,
+    beyondTenFactor,
+    totalFactor,
+    refSalary,
+    statutoryMin,
+    hasNegotiated,
+    negotiatedInput,
+    belowMinimum,
+    effectiveGross,
+    supraLegal,
+    csgCrdsAmount,
+    estimatedNetBeforeIR,
+    employerContrib40,
+    estimatedEmployerTotal,
+    ssExemptAmount,
+    ssTaxableExcess,
+    irExemptLimit,
+    taxableIR,
+    exceeds2Pass,
+    exceeds10Pass
+  };
+}
+
+// UTC date helpers (YYYY-MM-DD) to eliminate timezone and DST drift
+function parseISODateUTC(iso) {
+  if (typeof iso !== 'string') return null;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso.trim());
+  if (!m) return null;
+  const y = Number(m[1]);
+  const mo = Number(m[2]);
+  const d = Number(m[3]);
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
+  return dt;
+}
+
+function formatISODateUTC(dt) {
+  const y = dt.getUTCFullYear();
+  const m = String(dt.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(dt.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function addDaysUTC(dt, days) {
+  return new Date(dt.getTime() + days * 86400000);
+}
+
+// Anonymous Gregorian Easter Sunday algorithm (valid for Gregorian calendar years)
+function easterSundayUTC(year) {
+  const a = year % 19;
+  const b = Math.floor(year / 100);
+  const c = year % 100;
+  const d = Math.floor(b / 4);
+  const e = b % 4;
+  const f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4);
+  const k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31);
+  const day = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(Date.UTC(year, month - 1, day));
+}
+
+const holidayCache = new Map();
+function getFrenchHolidays(year) {
+  if (holidayCache.has(year)) return holidayCache.get(year);
+  const easter = easterSundayUTC(year);
+  const set = new Set([
+    `${year}-01-01`,
+    `${year}-05-01`,
+    `${year}-05-08`,
+    `${year}-07-14`,
+    `${year}-08-15`,
+    `${year}-11-01`,
+    `${year}-11-11`,
+    `${year}-12-25`,
+    formatISODateUTC(addDaysUTC(easter, 1)),  // Lundi de Pâques
+    formatISODateUTC(addDaysUTC(easter, 39)), // Ascension
+    formatISODateUTC(addDaysUTC(easter, 50))  // Lundi de Pentecôte
+  ]);
+  holidayCache.set(year, set);
+  return set;
+}
+
+function isFrenchHoliday(dt) {
+  return getFrenchHolidays(dt.getUTCFullYear()).has(formatISODateUTC(dt));
+}
+
+function isJourOuvrable(dt) {
+  const dow = dt.getUTCDay();
+  return dow !== 0 && !isFrenchHoliday(dt);
+}
+
+// Art. R1231-1: deadline expiring on Saturday (6), Sunday (0), or public holiday extends to next working weekday
+function extendR1231(dt) {
+  let cur = dt;
+  let shifted = 0;
+  while (cur.getUTCDay() === 0 || cur.getUTCDay() === 6 || isFrenchHoliday(cur)) {
+    cur = addDaysUTC(cur, 1);
+    shifted++;
+  }
+  return { date: cur, shifted };
+}
+
+// Compute full TéléRC / DREETS timeline from signature date (YYYY-MM-DD)
+function computeTimeline(signatureISO) {
+  const sig = parseISODateUTC(signatureISO);
+  if (!sig) return null;
+
+  // 15 calendar days starting the day after signature (Art. L1237-13)
+  const retractStart = addDaysUTC(sig, 1);
+  const retractRawEnd = addDaysUTC(sig, 15);
+  const retractExt = extendR1231(retractRawEnd);
+  const retractEnd = retractExt.date;
+
+  // Earliest submission to DREETS via TéléRC: day after end of cooling-off
+  const earliestSend = addDaysUTC(retractEnd, 1);
+
+  // DREETS 15 working days (jours ouvrables) starting the day after receipt (Art. L1237-14)
+  // If earliestSend falls on Sunday or holiday, TéléRC receipt/start aligns cleanly
+  let cursor = earliestSend;
+  let counted = 0;
+  let dreets15 = cursor;
+  while (counted < 15) {
+    cursor = addDaysUTC(cursor, 1);
+    if (isJourOuvrable(cursor)) {
+      counted++;
+      dreets15 = cursor;
+    }
+  }
+  const dreetsExt = extendR1231(dreets15);
+  const homologationDate = dreetsExt.date;
+
+  // Contract can end at earliest the day after homologation (Art. L1237-14)
+  const earliestContractEnd = addDaysUTC(homologationDate, 1);
+  const totalCalendarDays = Math.round((earliestContractEnd.getTime() - sig.getTime()) / 86400000);
+
+  return {
+    signatureDate: formatISODateUTC(sig),
+    retractStart: formatISODateUTC(retractStart),
+    retractRawEnd: formatISODateUTC(retractRawEnd),
+    retractEnd: formatISODateUTC(retractEnd),
+    retractExtendedDays: retractExt.shifted,
+    earliestSend: formatISODateUTC(earliestSend),
+    homologationRaw: formatISODateUTC(dreets15),
+    homologationDate: formatISODateUTC(homologationDate),
+    homologationExtendedDays: dreetsExt.shifted,
+    earliestContractEnd: formatISODateUTC(earliestContractEnd),
+    totalCalendarDays
+  };
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    CONSTANTS_2026,
+    roundCents,
+    computeReferenceSalary,
+    computeSeniorityFromDates,
+    computeSeverance,
+    parseISODateUTC,
+    formatISODateUTC,
+    getFrenchHolidays,
+    computeTimeline
+  };
+}
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const STORAGE_KEY_LANG = 'fr-rupture-conv.language';
+const STORAGE_KEY_STATE = 'fr-rupture-conv.state.v1';
+
+const language = el('language');
+const dialog = document.querySelector('dialog');
+const toast = el('toast');
+const toastMsg = el('toastMsg');
+const toastUndo = el('toastUndo');
+
+let toastTimer = 0;
+let undoSnapshot = null;
+
+window.addEventListener('error', () => {
+  showToast('Unexpected error. Reset inputs if needed.', 3500);
+});
+window.addEventListener('unhandledrejection', () => {
+  showToast('Unexpected error. Reset inputs if needed.', 3500);
+});
+
+function showToast(message, durationMs = 1800, onUndo = null) {
+  if (!toast || !toastMsg) return;
+  clearTimeout(toastTimer);
+  toastMsg.textContent = String(message ?? '');
+  if (toastUndo) {
+    if (onUndo) {
+      toastUndo.hidden = false;
+      toastUndo.onclick = () => {
+        hideToast();
+        onUndo();
+      };
+    } else {
+      toastUndo.hidden = true;
+      toastUndo.onclick = null;
+    }
+  }
+  if (typeof toast.showPopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    try { toast.showPopover(); } catch {}
+  }
+  toast.classList.add('show');
+  toastTimer = setTimeout(hideToast, durationMs);
+}
+
+function hideToast() {
+  if (!toast) return;
+  clearTimeout(toastTimer);
+  toast.classList.remove('show');
+  if (toastUndo) {
+    toastUndo.hidden = true;
+    toastUndo.onclick = null;
+  }
+  if (typeof toast.hidePopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+  }
+}
+
+function renderFormattedText(node, text) {
+  node.replaceChildren();
+  const parts = String(text ?? '').split(/(\*\*[^*]+\*\*)/g);
+  for (const part of parts) {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      const strong = document.createElement('strong');
+      strong.textContent = part.slice(2, -2);
+      node.append(strong);
+    } else if (part) {
+      node.append(document.createTextNode(part));
+    }
+  }
+}
+
+function todayLocalISO() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function formatEUR(amount, lang) {
+  const locale = lang === 'fr' ? 'fr-FR' : 'en-IE';
+  try {
+    return new Intl.NumberFormat(locale, {
+      style: 'currency',
+      currency: 'EUR',
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    }).format(amount);
+  } catch {
+    return `${amount.toFixed(2)} €`;
+  }
+}
+
+function formatNum(n, lang, decimals = 2) {
+  const locale = lang === 'fr' ? 'fr-FR' : 'en-US';
+  try {
+    return new Intl.NumberFormat(locale, {
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals
+    }).format(n);
+  } catch {
+    return n.toFixed(decimals);
+  }
+}
+
+function formatDisplayDate(iso, lang) {
+  const dt = parseISODateUTC(iso);
+  if (!dt) return '—';
+  const locale = lang === 'fr' ? 'fr-FR' : 'en-GB';
+  try {
+    return new Intl.DateTimeFormat(locale, {
+      weekday: 'short',
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      timeZone: 'UTC'
+    }).format(dt);
+  } catch {
+    return iso;
+  }
+}
+
+function tFmt(str, vars) {
+  return String(str).replace(/\{(\w+)\}/g, (_, k) => (vars[k] !== undefined ? String(vars[k]) : `{${k}}`));
+}
+
+// Language setup
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem(STORAGE_KEY_LANG)); } catch {}
+el('version').textContent = RELEASE;
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+// State setup with schemaVersion & URL hash prefill
+const defaultState = () => ({
+  schemaVersion: 1,
+  years: 5,
+  months: 0,
+  salary: '2500',
+  negotiated: '',
+  signatureDate: todayLocalISO(),
+  avg12: '',
+  avg3: '',
+  bonus: ''
+});
+
+function loadState() {
+  const base = defaultState();
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_STATE);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object' && parsed.schemaVersion === 1) {
+        if (Number.isInteger(parsed.years) && parsed.years >= 0 && parsed.years <= 50) base.years = parsed.years;
+        if (Number.isInteger(parsed.months) && parsed.months >= 0 && parsed.months <= 11) base.months = parsed.months;
+        if (typeof parsed.salary === 'string' || typeof parsed.salary === 'number') base.salary = String(parsed.salary);
+        if (typeof parsed.negotiated === 'string' || typeof parsed.negotiated === 'number') base.negotiated = String(parsed.negotiated);
+        if (parseISODateUTC(parsed.signatureDate)) base.signatureDate = parsed.signatureDate;
+        if (typeof parsed.avg12 === 'string') base.avg12 = parsed.avg12;
+        if (typeof parsed.avg3 === 'string') base.avg3 = parsed.avg3;
+        if (typeof parsed.bonus === 'string') base.bonus = parsed.bonus;
+      }
+    }
+  } catch { /* self-heal on corrupt JSON */ }
+
+  // Apply safe # hash params if present (numbers & ISO date only)
+  if (location.hash && location.hash.length > 1) {
+    try {
+      const params = new URLSearchParams(location.hash.slice(1));
+      const y = Number(params.get('y'));
+      const m = Number(params.get('m'));
+      if (params.has('y') && Number.isFinite(y)) base.years = Math.min(50, Math.max(0, Math.floor(y)));
+      if (params.has('m') && Number.isFinite(m)) base.months = Math.min(11, Math.max(0, Math.floor(m)));
+      if (params.has('sal')) {
+        const s = Number(params.get('sal'));
+        if (Number.isFinite(s) && s >= 0) base.salary = String(s);
+      }
+      if (params.has('neg')) {
+        const n = Number(params.get('neg'));
+        if (Number.isFinite(n) && n > 0) base.negotiated = String(n);
+      }
+      if (params.has('sig') && parseISODateUTC(params.get('sig'))) {
+        base.signatureDate = params.get('sig');
+      }
+    } catch {}
+  }
+  return base;
+}
+
+let state = loadState();
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY_STATE, JSON.stringify(state));
+  } catch {}
+}
+
+function syncInputsFromState() {
+  el('yearsInput').value = String(state.years);
+  el('monthsInput').value = String(state.months);
+  el('salaryInput').value = state.salary;
+  el('negotiatedInput').value = state.negotiated;
+  el('signatureDate').value = state.signatureDate;
+  el('avg12Input').value = state.avg12;
+  el('avg3Input').value = state.avg3;
+  el('bonusInput').value = state.bonus;
+}
+
+function readStateFromInputs() {
+  const y = Math.floor(Number(el('yearsInput').value));
+  const m = Math.floor(Number(el('monthsInput').value));
+  state.years = Number.isFinite(y) ? Math.min(50, Math.max(0, y)) : 0;
+  state.months = Number.isFinite(m) ? Math.min(11, Math.max(0, m)) : 0;
+  state.salary = el('salaryInput').value;
+  state.negotiated = el('negotiatedInput').value;
+  state.signatureDate = parseISODateUTC(el('signatureDate').value) ? el('signatureDate').value : todayLocalISO();
+  state.avg12 = el('avg12Input').value;
+  state.avg3 = el('avg3Input').value;
+  state.bonus = el('bonusInput').value;
+}
+
+function updateOutputs() {
+  const lang = currentLang();
+  const t = messages[lang];
+
+  const sev = computeSeverance({
+    years: state.years,
+    months: state.months,
+    refSalary: state.salary,
+    negotiatedGross: state.negotiated
+  });
+  const tl = computeTimeline(state.signatureDate);
+
+  el('statutoryOut').textContent = formatEUR(sev.statutoryMin, lang);
+  el('formulaDetail').textContent = tFmt(t.factorDetail, {
+    y: sev.years,
+    m: sev.months,
+    factor: formatNum(sev.totalFactor, lang, 2),
+    sal: formatEUR(sev.refSalary, lang)
+  });
+
+  el('netOut').textContent = formatEUR(sev.estimatedNetBeforeIR, lang);
+  const csgNote = el('csgNote');
+  if (sev.csgCrdsAmount > 0) {
+    csgNote.hidden = false;
+    csgNote.textContent = `${t.csgLabel}: −${formatEUR(sev.csgCrdsAmount, lang)}`;
+  } else {
+    csgNote.hidden = true;
+    csgNote.textContent = '';
+  }
+
+  el('employerOut').textContent = formatEUR(sev.estimatedEmployerTotal, lang);
+  el('employerNote').textContent = tFmt(t.employerContribNote, {
+    amount: formatEUR(sev.employerContrib40, lang)
+  });
+
+  if (tl) {
+    el('earliestEndOut').textContent = formatDisplayDate(tl.earliestContractEnd, lang);
+    el('durationNote').textContent = tFmt(t.earliestEndDuration, { days: tl.totalCalendarDays });
+  } else {
+    el('earliestEndOut').textContent = '—';
+    el('durationNote').textContent = '';
+  }
+
+  // Alerts
+  const alerts = [];
+  if (sev.belowMinimum) {
+    alerts.push({
+      kind: 'warn',
+      text: tFmt(t.belowMinWarning, { min: formatEUR(sev.statutoryMin, lang) })
+    });
+  }
+  if (sev.totalMonths > 0 && sev.totalMonths < 8) {
+    alerts.push({ kind: 'info', text: t.shortSeniorityNote });
+  }
+  if (sev.exceeds10Pass) {
+    alerts.push({
+      kind: 'warn',
+      text: tFmt(t.pass10Warning, { limit: formatEUR(CONSTANTS_2026.SS_TOTAL_LOSS_THRESHOLD, lang) })
+    });
+  } else if (sev.exceeds2Pass) {
+    alerts.push({
+      kind: 'warn',
+      text: tFmt(t.pass2Warning, { limit: formatEUR(CONSTANTS_2026.SS_EXEMPT_LIMIT, lang) })
+    });
+  }
+  if (sev.taxableIR > 0) {
+    alerts.push({
+      kind: 'warn',
+      text: tFmt(t.taxableIRNote, { amount: formatEUR(sev.taxableIR, lang) })
+    });
+  }
+
+  const alertsBox = el('alertsBox');
+  alertsBox.replaceChildren();
+  alertsBox.hidden = alerts.length === 0;
+  for (const a of alerts) {
+    const div = document.createElement('div');
+    div.className = 'alert-item' + (a.kind === 'info' ? ' alert-info' : '');
+    div.textContent = a.text;
+    alertsBox.append(div);
+  }
+
+  // Reference helper button preview
+  const ref = computeReferenceSalary(state.avg12, state.avg3, state.bonus);
+  el('applyRef').textContent = tFmt(t.applyRef, { amount: formatEUR(ref.best, lang) });
+
+  // Timeline rendering
+  const list = el('timelineList');
+  list.replaceChildren();
+  if (tl) {
+    const steps = [
+      { num: '1', title: t.step1Title, date: tl.signatureDate, sub: t.step1Sub, ext: '' },
+      {
+        num: '2',
+        title: t.step2Title,
+        date: tl.retractEnd,
+        sub: t.step2Sub,
+        ext: tl.retractExtendedDays > 0 ? tFmt(t.step2Extended, { days: tl.retractExtendedDays }) : ''
+      },
+      { num: '3', title: t.step3Title, date: tl.earliestSend, sub: t.step3Sub, ext: '' },
+      {
+        num: '4',
+        title: t.step4Title,
+        date: tl.homologationDate,
+        sub: t.step4Sub,
+        ext: tl.homologationExtendedDays > 0 ? tFmt(t.step4Extended, { days: tl.homologationExtendedDays }) : ''
+      },
+      { num: '5', title: t.step5Title, date: tl.earliestContractEnd, sub: t.step5Sub, ext: '', isFinal: true }
+    ];
+    for (const st of steps) {
+      const li = document.createElement('li');
+      li.className = 'timeline-step' + (st.isFinal ? ' is-final' : '');
+      const num = document.createElement('span');
+      num.className = 'step-num';
+      num.textContent = st.num;
+
+      const body = document.createElement('div');
+      body.className = 'step-body';
+
+      const top = document.createElement('div');
+      top.className = 'step-top';
+      const title = document.createElement('span');
+      title.className = 'step-title';
+      title.textContent = st.title;
+      const dateEl = document.createElement('span');
+      dateEl.className = 'step-date';
+      dateEl.dir = 'ltr';
+      dateEl.textContent = formatDisplayDate(st.date, lang);
+      top.append(title, dateEl);
+
+      const sub = document.createElement('span');
+      sub.className = 'step-sub';
+      sub.textContent = st.sub;
+      body.append(top, sub);
+
+      if (st.ext) {
+        const ext = document.createElement('span');
+        ext.className = 'step-ext';
+        ext.textContent = st.ext;
+        body.append(ext);
+      }
+      li.append(num, body);
+      list.append(li);
+    }
+  }
+}
+
+function translate() {
+  const code = currentLang();
+  const t = messages[code];
+  document.documentElement.lang = code;
+  document.documentElement.dir = 'ltr';
+  document.title = t.appTitle + ' (FR)';
+  language.options[0].textContent = t.auto;
+  language.value = choice || 'auto';
+  for (const id of ['language', 'help', 'close']) el(id).setAttribute('aria-label', t[id]);
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (node.dataset.rich) renderFormattedText(node, t[key]);
+    else node.textContent = t[key];
+  }
+  const fb = el('feedback');
+  if (fb) {
+    const ver = typeof RELEASE === 'string' ? RELEASE : '';
+    const params = new URLSearchParams({ app: 'fr-rupture-conv', v: ver, lang: code });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+  updateOutputs();
+}
+
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  try {
+    if (choice) localStorage.setItem(STORAGE_KEY_LANG, choice);
+    else localStorage.removeItem(STORAGE_KEY_LANG);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+
+window.addEventListener('languagechange', () => {
+  if (!choice) translate();
+});
+el('help').onclick = () => dialog.showModal();
+
+// Stepper & input bindings
+function stepValue(id, delta, min, max) {
+  const cur = Math.floor(Number(el(id).value)) || 0;
+  const next = Math.min(max, Math.max(min, cur + delta));
+  el(id).value = String(next);
+  readStateFromInputs();
+  saveState();
+  updateOutputs();
+}
+
+el('yearsDec').onclick = () => stepValue('yearsInput', -1, 0, 50);
+el('yearsInc').onclick = () => stepValue('yearsInput', 1, 0, 50);
+el('monthsDec').onclick = () => stepValue('monthsInput', -1, 0, 11);
+el('monthsInc').onclick = () => stepValue('monthsInput', 1, 0, 11);
+
+for (const id of ['yearsInput', 'monthsInput', 'salaryInput', 'negotiatedInput', 'signatureDate', 'avg12Input', 'avg3Input', 'bonusInput']) {
+  el(id).addEventListener('input', () => {
+    readStateFromInputs();
+    saveState();
+    updateOutputs();
+  });
+}
+
+el('applyDates').onclick = () => {
+  const res = computeSeniorityFromDates(el('startDate').value, el('endDate').value);
+  const errEl = el('datesError');
+  if (!res) {
+    errEl.hidden = false;
+    return;
+  }
+  errEl.hidden = true;
+  state.years = res.years;
+  state.months = res.months;
+  syncInputsFromState();
+  saveState();
+  updateOutputs();
+};
+
+el('applyRef').onclick = () => {
+  const ref = computeReferenceSalary(el('avg12Input').value, el('avg3Input').value, el('bonusInput').value);
+  state.salary = String(ref.best);
+  el('salaryInput').value = state.salary;
+  readStateFromInputs();
+  saveState();
+  updateOutputs();
+};
+
+el('sample').onclick = () => {
+  state = {
+    schemaVersion: 1,
+    years: 12,
+    months: 6,
+    salary: '3200',
+    negotiated: '15000',
+    signatureDate: state.signatureDate || todayLocalISO(),
+    avg12: '3100',
+    avg3: '3000',
+    bonus: '2400'
+  };
+  syncInputsFromState();
+  saveState();
+  updateOutputs();
+  showToast(messages[currentLang()].exampleToast, 2000);
+};
+
+el('reset').onclick = () => {
+  const lang = currentLang();
+  undoSnapshot = { ...state };
+  state = {
+    schemaVersion: 1,
+    years: 0,
+    months: 0,
+    salary: '',
+    negotiated: '',
+    signatureDate: todayLocalISO(),
+    avg12: '',
+    avg3: '',
+    bonus: ''
+  };
+  syncInputsFromState();
+  saveState();
+  updateOutputs();
+  showToast(messages[lang].resetToast, 4000, () => {
+    if (!undoSnapshot) return;
+    state = undoSnapshot;
+    undoSnapshot = null;
+    syncInputsFromState();
+    saveState();
+    updateOutputs();
+    showToast(messages[currentLang()].restoredToast, 1800);
+  });
+};
+
+el('share').onclick = async () => {
+  const lang = currentLang();
+  const t = messages[lang];
+  const sev = computeSeverance({
+    years: state.years,
+    months: state.months,
+    refSalary: state.salary,
+    negotiatedGross: state.negotiated
+  });
+  const tl = computeTimeline(state.signatureDate);
+
+  const hashParams = new URLSearchParams({
+    y: String(sev.years),
+    m: String(sev.months),
+    sal: String(sev.refSalary),
+    sig: state.signatureDate
+  });
+  if (sev.hasNegotiated) hashParams.set('neg', String(sev.negotiatedInput));
+  const shareUrl = location.protocol === 'file:'
+    ? 'https://peterkuo.github.io/fr-rupture-conv/#' + hashParams.toString()
+    : location.origin + location.pathname + '#' + hashParams.toString();
+
+  const lines = [
+    t.summaryHeader,
+    tFmt(t.summarySeniority, { y: sev.years, m: sev.months, sal: formatEUR(sev.refSalary, lang) }),
+    tFmt(t.summaryStatutory, { min: formatEUR(sev.statutoryMin, lang) }),
+    tFmt(t.summaryNegotiated, {
+      gross: formatEUR(sev.effectiveGross, lang),
+      net: formatEUR(sev.estimatedNetBeforeIR, lang)
+    }),
+    tFmt(t.summaryEmployer, {
+      contrib: formatEUR(sev.employerContrib40, lang),
+      total: formatEUR(sev.estimatedEmployerTotal, lang)
+    })
+  ];
+  if (tl) {
+    lines.push(tFmt(t.summaryTimeline, {
+      sig: tl.signatureDate,
+      ret: tl.retractEnd,
+      send: tl.earliestSend,
+      hom: tl.homologationDate,
+      end: tl.earliestContractEnd
+    }));
+  }
+  lines.push(shareUrl);
+  const summaryText = lines.join('\n');
+
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: t.appTitle, text: summaryText });
+      showToast(t.sharedToast, 1800);
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    try {
+      await navigator.clipboard.writeText(summaryText);
+      showToast(t.copiedToast, 1800);
+      return;
+    } catch {}
+  }
+  showToast(t.copiedToast, 1800);
+};
+
+// Keyboard shortcut: '?' opens Help when not typing in an input
+document.addEventListener('keydown', event => {
+  if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+  const tag = event.target?.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+  if (event.key === '?' && dialog && !dialog.open) {
+    event.preventDefault();
+    dialog.showModal();
+  }
+});
+
+// Initialize default date fields in helper & render
+el('startDate').value = '2021-01-04';
+el('endDate').value = state.signatureDate;
+syncInputsFromState();
+translate();
+</script>
+</body>
+</html>
