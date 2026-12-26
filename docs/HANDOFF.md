@@ -27,7 +27,7 @@
 node tools/icons.mjs
 node tools/prepare-preview.mjs
 node --test tools/verify.mjs
-node C:\projects\webApp\webapp-kit\tools\stability-lint.mjs fr-rupture-conv
+node C:\projects\webApp\webapp-kit\tools\stability-lint.mjs fr-rupture-conv --strict
 node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs fr-rupture-conv
 node tools/preview.mjs
 ```
@@ -37,4 +37,12 @@ node tools/preview.mjs
 
 ## GitHub 儲存庫、Pages 與佇列狀態
 
-- 待本機驗收通過與 GitHub 建倉冷卻確認後補齊實際 SHA、Pages URL 與佇列投遞回條。
+- GitHub 公開倉：`https://github.com/peterkuo/fr-rupture-conv`（分支 `main`，初始交付提交 `8e26af909a285d360f99616fa8b14d8c9e177805`）。
+- GitHub Pages：`https://peterkuo.github.io/fr-rupture-conv/`（`main` 根目錄，GitHub API 回報 `status: built`、deployment `state: success`）。
+- 公開清單佇列：已透過 `publish-app.mjs fr-rupture-conv --publish --queue` 投遞至 `webApps` 佇列（適用地區標記 `FR` / `data-region="FR"`，Beta 標籤，待 `webApps` 窗口執行 `directory-queue.mjs flush` 批次收錄）。
+- Local 測試清單：已執行 `catalog.mjs --add fr-rupture-conv "French Severance Calc (FR)"` 寫入 `catalog.local`；`catalog.mjs --refresh` 因 4417 服務未啟動而略過。
+
+## 已測項目與待實機驗證項目
+
+- **已通過**：`node --test tools/verify.mjs`（20/20 PASS）、`stability-lint.mjs fr-rupture-conv --strict`（0 error / 0 warn）、`knowledge-check.mjs fr-rupture-conv`（PASS）、`stability-smoke.mjs fr-rupture-conv`（5/5 gates PASS）、無頭 Edge 桌面 (`1280x800`) 與手機 (`390x844`) 版面／Hit-Test／核心流程／`localStorage`／`file://offline.html` 實測 PASS。
+- **待確認**：本機環境對 `peterkuo.github.io:443` 直連逾時（`CURL4_EXIT=28`），建議於手機／一般瀏覽器實開 `https://peterkuo.github.io/fr-rupture-conv/` 核對畫面與 iOS/Android 加入主畫面體驗，並待 `webApps` 消化佇列後確認公開清單收錄與 `data-region="FR"` 顯示。
