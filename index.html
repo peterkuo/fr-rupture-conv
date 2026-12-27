@@ -29,11 +29,12 @@
     <header>
       <div class="brand-group">
         <strong id="appTitle" data-text="appTitle">French Severance Calc</strong>
-        <span class="region-badge" dir="ltr" data-text="regionTag">France · Code du travail</span>
-        <small class="ver-wrap" dir="ltr"><span id="version"></span> · Beta <span class="byline">by TaiOne</span></small>
+        <div class="brand-meta">
+          <span class="region-badge" dir="ltr" data-text="regionTag">France · Code du travail</span>
+          <small class="ver-wrap" dir="ltr"><span id="version"></span> · Beta <span class="byline">by TaiOne</span></small>
+        </div>
       </div>
       <div class="header-actions">
-        <select id="language" aria-label="Language"></select>
         <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
       </div>
     </header>
@@ -170,6 +171,11 @@
       <button id="close" aria-label="Close">×</button>
     </form>
 
+    <div class="dialog-lang">
+      <label for="language" data-text="language">Language</label>
+      <select id="language" aria-label="Language"></select>
+    </div>
+
     <section class="help-section">
       <h3 data-text="helpRegionTitle">Applicable jurisdiction: France</h3>
       <p data-text="helpRegionBody"></p>
@@ -206,6 +212,7 @@
     <footer>
       <p data-text="author"></p>
       <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
         <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=fr-rupture-conv&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
         <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
       </div>

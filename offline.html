@@ -30,6 +30,7 @@
   color: var(--ink);
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 :root { --top-gap: 40px; }
 @supports (height: 1svh) {
   :root { --top-gap: clamp(40px, 6svh, 72px); }
@@ -57,39 +58,61 @@ main {
 }
 header {
   display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
+  flex-wrap: nowrap;
+  gap: 8px;
   align-items: center;
   justify-content: space-between;
 }
 .brand-group {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 6px 10px;
+  flex-direction: column;
+  gap: 2px;
   min-width: 0;
+  flex: 1 1 auto;
 }
 .brand-group strong {
-  font-size: 1.08rem;
+  font-size: 1.05rem;
   font-weight: 700;
+  line-height: 1.2;
   letter-spacing: -0.01em;
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.brand-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex-wrap: nowrap;
+  overflow: hidden;
 }
 .region-badge {
   display: inline-block;
-  padding: 2px 8px;
+  padding: 1px 7px;
   border-radius: 999px;
   background: var(--accent-soft);
   color: var(--accent);
-  font-size: 0.78rem;
+  font-size: 0.7rem;
   font-weight: 600;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 .ver-wrap {
   color: var(--ink-soft);
-  font-size: 0.84rem;
+  font-size: 0.75rem;
+  line-height: 1.2;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   user-select: text;
+}
+.dialog-lang {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-block: 10px 4px;
 }
 .byline { opacity: 0.85; }
 .header-actions {
@@ -493,6 +516,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
   opacity: 0;
   transition: opacity 0.18s ease;
 }
+#toast:not(:popover-open):not(.show) { display: none; }
 #toast:popover-open, #toast.show { opacity: 1; pointer-events: auto; }
 #toastUndo {
   min-width: 44px;
@@ -520,11 +544,12 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
     <header>
       <div class="brand-group">
         <strong id="appTitle" data-text="appTitle">French Severance Calc</strong>
-        <span class="region-badge" dir="ltr" data-text="regionTag">France · Code du travail</span>
-        <small class="ver-wrap" dir="ltr"><span id="version"></span> · Beta <span class="byline">by TaiOne</span></small>
+        <div class="brand-meta">
+          <span class="region-badge" dir="ltr" data-text="regionTag">France · Code du travail</span>
+          <small class="ver-wrap" dir="ltr"><span id="version"></span> · Beta <span class="byline">by TaiOne</span></small>
+        </div>
       </div>
       <div class="header-actions">
-        <select id="language" aria-label="Language"></select>
         <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
       </div>
     </header>
@@ -661,6 +686,11 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
       <button id="close" aria-label="Close">×</button>
     </form>
 
+    <div class="dialog-lang">
+      <label for="language" data-text="language">Language</label>
+      <select id="language" aria-label="Language"></select>
+    </div>
+
     <section class="help-section">
       <h3 data-text="helpRegionTitle">Applicable jurisdiction: France</h3>
       <p data-text="helpRegionBody"></p>
@@ -677,6 +707,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
     <footer>
       <p data-text="author"></p>
       <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
         <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=fr-rupture-conv&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
         <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
 
@@ -708,7 +739,7 @@ SOFTWARE.</pre></details>
     <button id="toastUndo" type="button" hidden data-text="undo">Undo</button>
   </div>
 <script>
-const RELEASE = 'v001';
+const RELEASE = 'v002';
 </script>
 <script>
 'use strict';
@@ -803,6 +834,7 @@ const messages = {
     "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
     "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
     "otherApps": "View other apps by TaiOne ↗",
+    "moreApps": "More apps by TaiOne ↗",
     "feedback": "Report issue / suggestion / wish",
     "checkUpdate": "Check for updates and install",
     "checking": "Checking…",
@@ -905,6 +937,7 @@ const messages = {
     "fixedVersion": "Le fichier HTML ne se met jamais à jour automatiquement, même en ligne. Téléchargez-le à nouveau pour obtenir une version plus récente.",
     "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
     "otherApps": "Voir les autres applications de TaiOne ↗",
+    "moreApps": "Plus d’apps de TaiOne ↗",
     "feedback": "Signaler un bug / suggestion / idée",
     "checkUpdate": "Rechercher et installer les mises à jour",
     "checking": "Vérification…",

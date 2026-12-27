@@ -61,26 +61,6 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   };
 }
 
-// Add public directory link dynamically online so offline archives stay strictly self-contained.
-(() => {
-  if (typeof document === 'undefined' || location.protocol === 'file:') return;
-  function attachDirectoryLink() {
-    const links = document.querySelector('.footer-links');
-    if (!links || document.getElementById('otherApps')) return;
-    const a = document.createElement('a');
-    a.id = 'otherApps';
-    a.href = 'https://peterkuo.github.io/webApps/';
-    a.target = '_blank';
-    a.rel = 'noopener noreferrer';
-    a.dataset.text = 'otherApps';
-    const lang = document.documentElement.lang || 'en';
-    a.textContent = (messages[lang] || messages.en).otherApps;
-    links.prepend(a);
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', attachDirectoryLink, { once: true });
-  else attachDirectoryLink();
-})();
-
 // Count public page visits only. Keep URL parameters and application data private.
 (() => {
   const path = '/fr-rupture-conv/';

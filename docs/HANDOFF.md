@@ -3,7 +3,7 @@
 ## 專案定位與地區分類
 
 - **類別**：**(A) 硬法規／硬格式地區限定 App**，ISO 3166-1 alpha-2 地區代碼：**`FR`**（公開清單須標記 `data-region="FR"`）。
-- **版本狀態**：`v001 · Beta`（`version.js` 為 `const RELEASE = 'v001';`）。
+- **版本狀態**：`v002 · Beta`（`version.js` 為 `const RELEASE = 'v002';`）。
 - **語系政策**：依 `webapp-kit/languages.md` (A) 類原則，產品內文 UI 目前提供 **法文（`fr`）與英文（`en`）**，其餘瀏覽器語系安全回退至 `en`；公開清單 `tools/directory-names.json` 已填齊 18 語系簡短名稱並註明適用地區 `(FR)` / 法國。
 - **使用情境與裝置**：全裝置（手機直向單手試算＋桌面雙欄同時對照金額與時程）；純靜態 100% 本機零上傳，離線單檔完整可用。
 
@@ -46,3 +46,9 @@ node tools/preview.mjs
 
 - **已通過**：`node --test tools/verify.mjs`（20/20 PASS）、`stability-lint.mjs fr-rupture-conv --strict`（0 error / 0 warn）、`knowledge-check.mjs fr-rupture-conv`（PASS）、`stability-smoke.mjs fr-rupture-conv`（5/5 gates PASS）、無頭 Edge 桌面 (`1280x800`) 與手機 (`390x844`) 版面／Hit-Test／核心流程／`localStorage`／`file://offline.html` 實測 PASS。
 - **待確認**：本機環境對 `peterkuo.github.io:443` 直連逾時（`CURL4_EXIT=28`），建議於手機／一般瀏覽器實開 `https://peterkuo.github.io/fr-rupture-conv/` 核對畫面與 iOS/Android 加入主畫面體驗，並待 `webApps` 消化佇列後確認公開清單收錄與 `data-region="FR"` 顯示。
+
+## Wave 2 修繕紀錄（v002）
+- 補上全域 `[hidden] { display: none !important; }`（R105），修復 `#allVersions` 遭 `display: flex` 覆寫外露；補上 `#toast:not(:popover-open):not(.show) { display: none; }`（R154）。
+- 收斂手機頂列：將 `<select id="language">` 移入「？」彈窗頂端（R100/R127），頂列 `.brand-group` 改為兩行緊湊結構（標題＋`region-badge` 與版本署名同行），消除手機三層 106px 換行。
+- 將原本由 `site.js` 動態插入之 `#otherApps` 改為靜態 `<a id="moreApps">` 置於「？」彈窗 `<footer>`（`<!-- web:install -->` 之外，R110），移除 `site.js` 重複注入，補齊 `en`/`fr` `moreApps` 字串，並更新 `tools/history.mjs` 與 `tools/verify.mjs` 雙連結白名單。
+- 升版至 `v002`、重建 `offline.html`、封存 `history/v001.html`。
