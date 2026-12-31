@@ -3,6 +3,11 @@
 const el = id => document.getElementById(id);
 const STORAGE_KEY_LANG = 'fr-rupture-conv.language';
 const STORAGE_KEY_STATE = 'fr-rupture-conv.state.v1';
+const STORAGE_KEY_STATE_V2 = 'fr-rupture-conv.state.v2';
+
+const ck = CalculatorKit;
+const ckDescriptor = CalculatorDescriptor;
+const ckEngine = ck.createCalculatorEngine(ckDescriptor);
 
 const language = el('language');
 const dialog = document.querySelector('dialog');
@@ -12,6 +17,7 @@ const toastUndo = el('toastUndo');
 
 let toastTimer = 0;
 let undoSnapshot = null;
+let storageConflictBanner = false;
 
 window.addEventListener('error', () => {
   showToast('Unexpected error. Reset inputs if needed.', 3500);
@@ -137,9 +143,9 @@ el('version').textContent = RELEASE;
 language.add(new Option('', 'auto'));
 for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
 
-// State setup with schemaVersion & URL hash prefill
+// Revision-safe v1 -> v2 state persistence preserving existing slug key (R245 & rollback safe)
 const defaultState = () => ({
-  schemaVersion: 1,
+  schemaVersion: 2,
   years: 5,
   months: 0,
   salary: '2500',
@@ -150,55 +156,102 @@ const defaultState = () => ({
   bonus: ''
 });
 
-function loadState() {
-  const base = defaultState();
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY_STATE);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (parsed && typeof parsed === 'object' && parsed.schemaVersion === 1) {
-        if (Number.isInteger(parsed.years) && parsed.years >= 0 && parsed.years <= 50) base.years = parsed.years;
-        if (Number.isInteger(parsed.months) && parsed.months >= 0 && parsed.months <= 11) base.months = parsed.months;
-        if (typeof parsed.salary === 'string' || typeof parsed.salary === 'number') base.salary = String(parsed.salary);
-        if (typeof parsed.negotiated === 'string' || typeof parsed.negotiated === 'number') base.negotiated = String(parsed.negotiated);
-        if (parseISODateUTC(parsed.signatureDate)) base.signatureDate = parsed.signatureDate;
-        if (typeof parsed.avg12 === 'string') base.avg12 = parsed.avg12;
-        if (typeof parsed.avg3 === 'string') base.avg3 = parsed.avg3;
-        if (typeof parsed.bonus === 'string') base.bonus = parsed.bonus;
-      }
-    }
-  } catch { /* self-heal on corrupt JSON */ }
+function validateStateObj(obj, expectedVersion) {
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return false;
+  if (obj.schemaVersion !== expectedVersion) return false;
+  if (!Number.isInteger(obj.years) || obj.years < 0 || obj.years > 50) return false;
+  if (!Number.isInteger(obj.months) || obj.months < 0 || obj.months > 11) return false;
+  if (typeof obj.salary !== 'string' || typeof obj.negotiated !== 'string') return false;
+  if (typeof obj.avg12 !== 'string' || typeof obj.avg3 !== 'string' || typeof obj.bonus !== 'string') return false;
+  if (!parseISODateUTC(obj.signatureDate)) return false;
+  return true;
+}
 
-  // Apply safe # hash params if present (numbers & ISO date only)
-  if (location.hash && location.hash.length > 1) {
-    try {
-      const params = new URLSearchParams(location.hash.slice(1));
-      const y = Number(params.get('y'));
-      const m = Number(params.get('m'));
-      if (params.has('y') && Number.isFinite(y)) base.years = Math.min(50, Math.max(0, Math.floor(y)));
-      if (params.has('m') && Number.isFinite(m)) base.months = Math.min(11, Math.max(0, Math.floor(m)));
-      if (params.has('sal')) {
-        const s = Number(params.get('sal'));
-        if (Number.isFinite(s) && s >= 0) base.salary = String(s);
-      }
-      if (params.has('neg')) {
-        const n = Number(params.get('neg'));
-        if (Number.isFinite(n) && n > 0) base.negotiated = String(n);
-      }
-      if (params.has('sig') && parseISODateUTC(params.get('sig'))) {
-        base.signatureDate = params.get('sig');
-      }
-    } catch {}
-  }
+function transformV1ToV2(v1) {
+  const base = defaultState();
+  if (!v1 || typeof v1 !== 'object' || v1.schemaVersion !== 1) return null;
+  if (Number.isInteger(v1.years) && v1.years >= 0 && v1.years <= 50) base.years = v1.years;
+  if (Number.isInteger(v1.months) && v1.months >= 0 && v1.months <= 11) base.months = v1.months;
+  if (typeof v1.salary === 'string' || typeof v1.salary === 'number') base.salary = String(v1.salary);
+  if (typeof v1.negotiated === 'string' || typeof v1.negotiated === 'number') base.negotiated = String(v1.negotiated);
+  if (parseISODateUTC(v1.signatureDate)) base.signatureDate = v1.signatureDate;
+  if (typeof v1.avg12 === 'string') base.avg12 = v1.avg12;
+  if (typeof v1.avg3 === 'string') base.avg3 = v1.avg3;
+  if (typeof v1.bonus === 'string') base.bonus = v1.bonus;
+  return base;
+}
+
+function projectV2ToV1(v2) {
+  if (!validateStateObj(v2, 2)) return { lossless: false, v1State: null };
+  return {
+    lossless: true,
+    v1State: {
+      schemaVersion: 1,
+      years: v2.years,
+      months: v2.months,
+      salary: v2.salary,
+      negotiated: v2.negotiated,
+      signatureDate: v2.signatureDate,
+      avg12: v2.avg12,
+      avg3: v2.avg3,
+      bonus: v2.bonus
+    }
+  };
+}
+
+const storage = ck.createRevisionSafeStorage({
+  appId: 'fr-rupture-conv',
+  legacyKey: STORAGE_KEY_STATE,
+  v2Key: STORAGE_KEY_STATE_V2,
+  targetSchemaVersion: 2,
+  defaultState: defaultState(),
+  validateV2: obj => validateStateObj(obj, 2),
+  transformV1ToV2,
+  projectV2ToV1
+});
+
+function applyHashParamsToState(target) {
+  if (!location.hash || location.hash.length <= 1) return false;
+  let changed = false;
+  try {
+    const params = new URLSearchParams(location.hash.slice(1));
+    const y = Number(params.get('y'));
+    const m = Number(params.get('m'));
+    if (params.has('y') && Number.isInteger(y) && y >= 0 && y <= 50) { target.years = y; changed = true; }
+    if (params.has('m') && Number.isInteger(m) && m >= 0 && m <= 11) { target.months = m; changed = true; }
+    if (params.has('sal')) {
+      const s = Number(params.get('sal'));
+      if (Number.isFinite(s) && s >= 0) { target.salary = String(s); changed = true; }
+    }
+    if (params.has('neg')) {
+      const n = Number(params.get('neg'));
+      if (Number.isFinite(n) && n > 0) { target.negotiated = String(n); changed = true; }
+    }
+    if (params.has('sig') && parseISODateUTC(params.get('sig'))) {
+      target.signatureDate = params.get('sig');
+      changed = true;
+    }
+  } catch {}
+  return changed;
+}
+
+function loadState() {
+  const loaded = storage.load();
+  const base = loaded?.state && validateStateObj(loaded.state, 2) ? loaded.state : defaultState();
+  if (loaded?.needsRecovery) storageConflictBanner = true;
+  applyHashParamsToState(base);
   return base;
 }
 
 let state = loadState();
 
 function saveState() {
-  try {
-    localStorage.setItem(STORAGE_KEY_STATE, JSON.stringify(state));
-  } catch {}
+  const res = storage.save(state);
+  if (res && res.conflict) {
+    storageConflictBanner = true;
+  } else if (res && res.saved) {
+    storageConflictBanner = false;
+  }
 }
 
 function syncInputsFromState() {
@@ -212,53 +265,208 @@ function syncInputsFromState() {
   el('bonusInput').value = state.bonus;
 }
 
+function normalizeDecimalEntry(raw) {
+  const s = String(raw ?? '').trim();
+  // Convert single French decimal comma without dot into dot for strict parser
+  if (/^\d+(?:,\d{1,2})$/.test(s)) return s.replace(',', '.');
+  return s;
+}
+
+function evaluateCurrentInputs() {
+  return ckEngine.evaluate({
+    years: el('yearsInput').value,
+    months: el('monthsInput').value,
+    refSalary: normalizeDecimalEntry(el('salaryInput').value),
+    negotiatedGross: normalizeDecimalEntry(el('negotiatedInput').value),
+    avg12: normalizeDecimalEntry(el('avg12Input').value),
+    avg3: normalizeDecimalEntry(el('avg3Input').value),
+    annualBonus: normalizeDecimalEntry(el('bonusInput').value)
+  }, { evaluationDate: LAW_META.effectiveFrom });
+}
+
 function readStateFromInputs() {
-  const y = Math.floor(Number(el('yearsInput').value));
-  const m = Math.floor(Number(el('monthsInput').value));
-  state.years = Number.isFinite(y) ? Math.min(50, Math.max(0, y)) : 0;
-  state.months = Number.isFinite(m) ? Math.min(11, Math.max(0, m)) : 0;
-  state.salary = el('salaryInput').value;
-  state.negotiated = el('negotiatedInput').value;
+  const yRaw = el('yearsInput').value;
+  const mRaw = el('monthsInput').value;
+  const yNum = Number(yRaw);
+  const mNum = Number(mRaw);
+  if (yRaw !== '' && Number.isInteger(yNum) && yNum >= 0 && yNum <= 50) state.years = yNum;
+  if (mRaw !== '' && Number.isInteger(mNum) && mNum >= 0 && mNum <= 11) state.months = mNum;
+  const salRes = ckEngine.evaluate({
+    years: '0',
+    months: '0',
+    refSalary: normalizeDecimalEntry(el('salaryInput').value),
+    negotiatedGross: normalizeDecimalEntry(el('negotiatedInput').value)
+  }, { evaluationDate: LAW_META.effectiveFrom });
+  if (salRes.outputs.statutoryMinMinor?.status === 'ok') {
+    state.salary = el('salaryInput').value;
+  }
+  if (salRes.outputs.hasNegotiated?.status === 'ok') {
+    state.negotiated = el('negotiatedInput').value;
+  }
   state.signatureDate = parseISODateUTC(el('signatureDate').value) ? el('signatureDate').value : todayLocalISO();
   state.avg12 = el('avg12Input').value;
   state.avg3 = el('avg3Input').value;
   state.bonus = el('bonusInput').value;
 }
 
+function clearInlineError(id) {
+  const node = el(id + 'DraftError');
+  if (node) node.remove();
+  const inp = el(id);
+  if (inp) {
+    inp.removeAttribute('aria-invalid');
+    inp.removeAttribute('aria-errormessage');
+  }
+}
+
+function setInlineError(id, message) {
+  const inp = el(id);
+  if (!inp) return;
+  const errId = id + 'DraftError';
+  inp.setAttribute('aria-invalid', 'true');
+  inp.setAttribute('aria-errormessage', errId);
+  let node = el(errId);
+  if (!node) {
+    node = document.createElement('small');
+    node.id = errId;
+    node.className = 'inline-warn';
+    node.setAttribute('role', 'alert');
+    const anchor = inp.parentElement?.classList?.contains('stepper') ? inp.parentElement : inp;
+    anchor.insertAdjacentElement('afterend', node);
+  }
+  node.textContent = '⚠ ' + message;
+}
+
 function updateOutputs() {
   const lang = currentLang();
   const t = messages[lang];
 
-  const sev = computeSeverance({
-    years: state.years,
-    months: state.months,
-    refSalary: state.salary,
-    negotiatedGross: state.negotiated
-  });
+  const evalRes = evaluateCurrentInputs();
   const tl = computeTimeline(state.signatureDate);
 
-  el('statutoryOut').textContent = formatEUR(sev.statutoryMin, lang);
-  el('formulaDetail').textContent = tFmt(t.factorDetail, {
-    y: sev.years,
-    m: sev.months,
-    factor: formatNum(sev.totalFactor, lang, 2),
-    sal: formatEUR(sev.refSalary, lang)
-  });
-
-  el('netOut').textContent = formatEUR(sev.estimatedNetBeforeIR, lang);
-  const csgNote = el('csgNote');
-  if (sev.csgCrdsAmount > 0) {
-    csgNote.hidden = false;
-    csgNote.textContent = `${t.csgLabel}: −${formatEUR(sev.csgCrdsAmount, lang)}`;
-  } else {
-    csgNote.hidden = true;
-    csgNote.textContent = '';
+  // Manage inline validation error state for core fields
+  for (const id of ['yearsInput', 'monthsInput', 'salaryInput', 'negotiatedInput']) {
+    clearInlineError(id);
   }
 
-  el('employerOut').textContent = formatEUR(sev.estimatedEmployerTotal, lang);
-  el('employerNote').textContent = tFmt(t.employerContribNote, {
-    amount: formatEUR(sev.employerContrib40, lang)
-  });
+  const shareBtn = el('share');
+  const heroCard = document.querySelector('.hero-card');
+  const csgNote = el('csgNote');
+  const alertsBox = el('alertsBox');
+  const alerts = [];
+
+  if (storageConflictBanner) {
+    alerts.push({ kind: 'warn', text: t.storageConflictWarning });
+  }
+
+  // R130 / R196 LAW_META reviewDue check (remains open for indicative estimates)
+  const reviewNotice = ck.checkLawReviewDue(LAW_META, new Date());
+  if (reviewNotice.due) {
+    alerts.push({
+      kind: 'warn',
+      text: tFmt(t.reviewDueWarning, { date: LAW_META.reviewDue, year: LAW_META.taxYear })
+    });
+  } else if (state.signatureDate && state.signatureDate >= '2027-01-01') {
+    alerts.push({ kind: 'info', text: t.year2027Notice });
+  }
+
+  if (!evalRes.actionsAllowed || !evalRes.snapshot) {
+    const fieldMap = {
+      years: { id: 'yearsInput', msg: t.invalidYearsError },
+      months: { id: 'monthsInput', msg: t.invalidMonthsError },
+      refSalary: { id: 'salaryInput', msg: t.invalidAmountError },
+      negotiatedGross: { id: 'negotiatedInput', msg: t.invalidAmountError }
+    };
+    const errInfo = fieldMap[evalRes.errorField];
+    if (errInfo) setInlineError(errInfo.id, errInfo.msg);
+    else if (evalRes.errorField === 'avg12' || evalRes.errorField === 'avg3' || evalRes.errorField === 'annualBonus') {
+      alerts.push({ kind: 'warn', text: t.invalidAmountError });
+    }
+
+    if (heroCard) heroCard.classList.add('has-invalid');
+    ck.retractDerivedOutputs(['statutoryOut', 'formulaDetail', 'netOut', 'employerOut', 'employerNote']);
+    csgNote.hidden = true;
+    csgNote.textContent = '';
+    if (shareBtn) shareBtn.disabled = true;
+  } else {
+    if (heroCard) heroCard.classList.remove('has-invalid');
+    if (shareBtn) shareBtn.disabled = false;
+
+    const o = evalRes.snapshot.outputs;
+    const refSalaryEur = Number(ck.parseStrictInputNumber(normalizeDecimalEntry(el('salaryInput').value || '0'), {
+      digits: 2, decimal: '.', group: ',', allowGrouping: true, allowSpaceGrouping: true, signed: false
+    }).value || 0n) / 100;
+
+    const sev = {
+      years: ck.toSafeIntegerOrThrow(o.totalMonths) / 12 | 0,
+      months: ck.toSafeIntegerOrThrow(o.totalMonths) % 12,
+      totalMonths: ck.toSafeIntegerOrThrow(o.totalMonths),
+      totalFactor: ck.toSafeIntegerOrThrow(o.totalFactorHundredths) / 100,
+      refSalary: refSalaryEur,
+      statutoryMin: ck.toSafeIntegerOrThrow(o.statutoryMinMinor) / 100,
+      belowMinimum: o.belowMinimum,
+      csgCrdsAmount: ck.toSafeIntegerOrThrow(o.csgCrdsMinor) / 100,
+      estimatedNetBeforeIR: ck.toSafeIntegerOrThrow(o.estimatedNetBeforeIrMinor) / 100,
+      employerContrib40: ck.toSafeIntegerOrThrow(o.employerContrib40Minor) / 100,
+      estimatedEmployerTotal: ck.toSafeIntegerOrThrow(o.estimatedEmployerTotalMinor) / 100,
+      taxableIR: ck.toSafeIntegerOrThrow(o.taxableIrMinor) / 100,
+      exceeds2Pass: o.exceeds2Pass,
+      exceeds10Pass: o.exceeds10Pass
+    };
+
+    el('statutoryOut').textContent = formatEUR(sev.statutoryMin, lang);
+    el('formulaDetail').textContent = tFmt(t.factorDetail, {
+      y: sev.years,
+      m: sev.months,
+      factor: formatNum(sev.totalFactor, lang, 2),
+      sal: formatEUR(sev.refSalary, lang)
+    });
+
+    el('netOut').textContent = formatEUR(sev.estimatedNetBeforeIR, lang);
+    if (sev.csgCrdsAmount > 0) {
+      csgNote.hidden = false;
+      csgNote.textContent = `${t.csgLabel}: −${formatEUR(sev.csgCrdsAmount, lang)}`;
+    } else {
+      csgNote.hidden = true;
+      csgNote.textContent = '';
+    }
+
+    el('employerOut').textContent = formatEUR(sev.estimatedEmployerTotal, lang);
+    el('employerNote').textContent = tFmt(t.employerContribNote, {
+      amount: formatEUR(sev.employerContrib40, lang)
+    });
+
+    if (sev.belowMinimum) {
+      alerts.push({
+        kind: 'warn',
+        text: tFmt(t.belowMinWarning, { min: formatEUR(sev.statutoryMin, lang) })
+      });
+    }
+    if (sev.totalMonths > 0 && sev.totalMonths < 8) {
+      alerts.push({ kind: 'info', text: t.shortSeniorityNote });
+    }
+    if (sev.exceeds10Pass) {
+      alerts.push({
+        kind: 'warn',
+        text: tFmt(t.pass10Warning, { limit: formatEUR(CONSTANTS_2026.SS_TOTAL_LOSS_THRESHOLD, lang) })
+      });
+    } else if (sev.exceeds2Pass) {
+      alerts.push({
+        kind: 'warn',
+        text: tFmt(t.pass2Warning, { limit: formatEUR(CONSTANTS_2026.SS_EXEMPT_LIMIT, lang) })
+      });
+    }
+    if (sev.taxableIR > 0) {
+      alerts.push({
+        kind: 'warn',
+        text: tFmt(t.taxableIRNote, { amount: formatEUR(sev.taxableIR, lang) })
+      });
+    }
+
+    // Reference helper button preview
+    const refBestEur = ck.toSafeIntegerOrThrow(o.refBestMinor) / 100;
+    el('applyRef').textContent = tFmt(t.applyRef, { amount: formatEUR(refBestEur, lang) });
+  }
 
   if (tl) {
     el('earliestEndOut').textContent = formatDisplayDate(tl.earliestContractEnd, lang);
@@ -268,36 +476,6 @@ function updateOutputs() {
     el('durationNote').textContent = '';
   }
 
-  // Alerts
-  const alerts = [];
-  if (sev.belowMinimum) {
-    alerts.push({
-      kind: 'warn',
-      text: tFmt(t.belowMinWarning, { min: formatEUR(sev.statutoryMin, lang) })
-    });
-  }
-  if (sev.totalMonths > 0 && sev.totalMonths < 8) {
-    alerts.push({ kind: 'info', text: t.shortSeniorityNote });
-  }
-  if (sev.exceeds10Pass) {
-    alerts.push({
-      kind: 'warn',
-      text: tFmt(t.pass10Warning, { limit: formatEUR(CONSTANTS_2026.SS_TOTAL_LOSS_THRESHOLD, lang) })
-    });
-  } else if (sev.exceeds2Pass) {
-    alerts.push({
-      kind: 'warn',
-      text: tFmt(t.pass2Warning, { limit: formatEUR(CONSTANTS_2026.SS_EXEMPT_LIMIT, lang) })
-    });
-  }
-  if (sev.taxableIR > 0) {
-    alerts.push({
-      kind: 'warn',
-      text: tFmt(t.taxableIRNote, { amount: formatEUR(sev.taxableIR, lang) })
-    });
-  }
-
-  const alertsBox = el('alertsBox');
   alertsBox.replaceChildren();
   alertsBox.hidden = alerts.length === 0;
   for (const a of alerts) {
@@ -306,10 +484,6 @@ function updateOutputs() {
     div.textContent = a.text;
     alertsBox.append(div);
   }
-
-  // Reference helper button preview
-  const ref = computeReferenceSalary(state.avg12, state.avg3, state.bonus);
-  el('applyRef').textContent = tFmt(t.applyRef, { amount: formatEUR(ref.best, lang) });
 
   // Timeline rendering
   const list = el('timelineList');
@@ -412,6 +586,13 @@ language.onchange = () => {
 window.addEventListener('languagechange', () => {
   if (!choice) translate();
 });
+window.addEventListener('hashchange', () => {
+  if (applyHashParamsToState(state)) {
+    syncInputsFromState();
+    saveState();
+    updateOutputs();
+  }
+});
 el('help').onclick = () => dialog.showModal();
 
 // Stepper & input bindings
@@ -463,7 +644,7 @@ el('applyRef').onclick = () => {
 
 el('sample').onclick = () => {
   state = {
-    schemaVersion: 1,
+    schemaVersion: 2,
     years: 12,
     months: 6,
     salary: '3200',
@@ -483,7 +664,7 @@ el('reset').onclick = () => {
   const lang = currentLang();
   undoSnapshot = { ...state };
   state = {
-    schemaVersion: 1,
+    schemaVersion: 2,
     years: 0,
     months: 0,
     salary: '',
@@ -510,6 +691,9 @@ el('reset').onclick = () => {
 el('share').onclick = async () => {
   const lang = currentLang();
   const t = messages[lang];
+  const evalRes = evaluateCurrentInputs();
+  if (!evalRes.actionsAllowed || !evalRes.snapshot) return;
+
   const sev = computeSeverance({
     years: state.years,
     months: state.months,
@@ -563,9 +747,9 @@ el('share').onclick = async () => {
       if (err && err.name === 'AbortError') return;
     }
   }
-  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+  if (navigator.clipboard?.writeText || typeof document.execCommand === 'function') {
     try {
-      await navigator.clipboard.writeText(summaryText);
+      await copyWithSelection(summaryText);
       showToast(t.copiedToast, 1800);
       return;
     } catch {}
@@ -589,3 +773,26 @@ el('startDate').value = '2021-01-04';
 el('endDate').value = state.signatureDate;
 syncInputsFromState();
 translate();
+
+async function copyWithSelection(text) {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return;
+    }
+  } catch { /* Try the selected text below. */ }
+  const field = document.createElement('textarea');
+  const focus = document.activeElement;
+  field.value = text;
+  field.readOnly = true;
+  field.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none';
+  try {
+    (document.querySelector('dialog:modal') || document.body).append(field);
+    field.focus({ preventScroll: true });
+    field.select();
+    if (!document.execCommand('copy')) throw new Error('Copy unavailable');
+  } finally {
+    field.remove();
+    focus?.focus({ preventScroll: true });
+  }
+}

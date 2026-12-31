@@ -1,0 +1,617 @@
+{
+  "schemaVersion": "1.0.0",
+  "appId": "fr-rupture-conv",
+  "cases": [
+    {
+      "id": "FR-RC-S1-6M",
+      "kind": "law-spec-spot-check",
+      "origin": "official-example",
+      "ruleVersion": "fr-rc-2026",
+      "evaluationDate": "2026-06-15",
+      "sourceRefs": [
+        "S1"
+      ],
+      "input": {
+        "years": "0",
+        "months": "6",
+        "refSalary": "3000",
+        "negotiatedGross": ""
+      },
+      "expected": {
+        "totalMonths": "6",
+        "statutoryMinMinor": "37500",
+        "shortSeniority": true,
+        "csgCrdsMinor": "0",
+        "employerContrib40Minor": "15000",
+        "estimatedNetBeforeIrMinor": "37500",
+        "estimatedEmployerTotalMinor": "52500"
+      },
+      "derivation": [
+        "LAW-SPEC Case 1: 6 months = 0.5 yr seniority at €3,000 reference salary (pro-rated even under 8 months).",
+        "statutoryMin = 0.5 × (3000 / 4) = €375.00 = 37500 cents.",
+        "employerContrib40 = 40% × 37500 = 15000 cents; total = 52500 cents."
+      ]
+    },
+    {
+      "id": "FR-RC-S1-8Y",
+      "kind": "law-spec-spot-check",
+      "origin": "official-example",
+      "ruleVersion": "fr-rc-2026",
+      "evaluationDate": "2026-06-15",
+      "sourceRefs": [
+        "S1"
+      ],
+      "input": {
+        "years": "8",
+        "months": "0",
+        "refSalary": "4000",
+        "negotiatedGross": ""
+      },
+      "expected": {
+        "totalMonths": "96",
+        "statutoryMinMinor": "800000",
+        "shortSeniority": false,
+        "employerContrib40Minor": "320000",
+        "estimatedEmployerTotalMinor": "1120000"
+      },
+      "derivation": [
+        "LAW-SPEC Case 2: 8 years at €4,000 ref = 8 × (4000 / 4) = €8,000.00 = 800000 cents.",
+        "employerContrib40 = 40% × 800000 = 320000 cents."
+      ]
+    },
+    {
+      "id": "FR-RC-S1-10Y",
+      "kind": "law-spec-spot-check",
+      "origin": "official-example",
+      "ruleVersion": "fr-rc-2026",
+      "evaluationDate": "2026-06-15",
+      "sourceRefs": [
+        "S1"
+      ],
+      "input": {
+        "years": "10",
+        "months": "0",
+        "refSalary": "3000",
+        "negotiatedGross": ""
+      },
+      "expected": {
+        "totalMonths": "120",
+        "statutoryMinMinor": "750000",
+        "employerContrib40Minor": "300000",
+        "estimatedEmployerTotalMinor": "1050000"
+      },
+      "derivation": [
+        "LAW-SPEC Case 3: 10 years exact at €3,000 ref = 10 × €750 = €7,500.00 = 750000 cents.",
+        "employerContrib40 = 40% × 750000 = 300000 cents."
+      ]
+    },
+    {
+      "id": "FR-RC-S2-16Y",
+      "kind": "law-spec-spot-check",
+      "origin": "official-example",
+      "ruleVersion": "fr-rc-2026",
+      "evaluationDate": "2026-06-15",
+      "sourceRefs": [
+        "S1",
+        "S2"
+      ],
+      "input": {
+        "years": "16",
+        "months": "0",
+        "refSalary": "3000",
+        "negotiatedGross": ""
+      },
+      "expected": {
+        "totalMonths": "192",
+        "statutoryMinMinor": "1350000",
+        "employerContrib40Minor": "540000",
+        "estimatedEmployerTotalMinor": "1890000"
+      },
+      "derivation": [
+        "LAW-SPEC Case 4: 10 × (€3,000 / 4) + 6 × (€3,000 / 3) = €7,500 + €6,000 = €13,500.00 = 1350000 cents.",
+        "employerContrib40 = 40% × 1350000 = 540000 cents."
+      ]
+    },
+    {
+      "id": "FR-RC-S2-REF3M",
+      "kind": "law-spec-spot-check",
+      "origin": "official-example",
+      "ruleVersion": "fr-rc-2026",
+      "evaluationDate": "2026-06-15",
+      "sourceRefs": [
+        "S2"
+      ],
+      "input": {
+        "years": "4",
+        "months": "0",
+        "refSalary": "3600",
+        "negotiatedGross": "",
+        "avg12": "3000",
+        "avg3": "3600",
+        "annualBonus": "0"
+      },
+      "expected": {
+        "refOpt12Minor": "300000",
+        "refOpt3Minor": "360000",
+        "refBestMinor": "360000",
+        "refBestIs12m": false,
+        "statutoryMinMinor": "360000"
+      },
+      "derivation": [
+        "LAW-SPEC Case 5: Higher 3-month avg (€3,600) beats 12-month avg (€3,000) under Art. R1234-4.",
+        "4 years × (€3,600 / 4) = €3,600.00 = 360000 cents."
+      ]
+    },
+    {
+      "id": "FR-RC-15Y-ROUND",
+      "kind": "rounding-hand-calc",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "fr-rc-2026",
+      "evaluationDate": "2026-06-15",
+      "sourceRefs": [
+        "S1",
+        "S2"
+      ],
+      "input": {
+        "years": "15",
+        "months": "0",
+        "refSalary": "2500",
+        "negotiatedGross": ""
+      },
+      "expected": {
+        "totalMonths": "180",
+        "totalFactorHundredths": "417",
+        "statutoryMinMinor": "1041667",
+        "csgCrdsMinor": "0",
+        "estimatedNetBeforeIrMinor": "1041667",
+        "employerContrib40Minor": "416667",
+        "estimatedEmployerTotalMinor": "1458334"
+      },
+      "derivation": [
+        "(120×3 + 60×4) × 250000 / 144 = 600 × 250000 / 144 = 1041666.666... → HALF_UP = 1041667.",
+        "employerContrib40 = HALF_UP(1041667 × 40 / 100) = 416667; total = 1458334."
+      ]
+    },
+    {
+      "id": "FR-RC-SUPRA-LEGAL",
+      "kind": "social-tax-hand-calc",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "fr-rc-2026",
+      "evaluationDate": "2026-06-15",
+      "sourceRefs": [
+        "S1"
+      ],
+      "input": {
+        "years": "10",
+        "months": "0",
+        "refSalary": "2500",
+        "negotiatedGross": "10000"
+      },
+      "expected": {
+        "statutoryMinMinor": "625000",
+        "belowMinimum": false,
+        "effectiveGrossMinor": "1000000",
+        "supraLegalMinor": "375000",
+        "csgCrdsMinor": "36375",
+        "estimatedNetBeforeIrMinor": "963625",
+        "employerContrib40Minor": "400000",
+        "estimatedEmployerTotalMinor": "1400000"
+      },
+      "derivation": [
+        "Statutory floor = 10 × 2500 / 4 = €6,250.00. Negotiated = €10,000.00 → supra-legal = €3,750.00.",
+        "CSG/CRDS = 9.7% × 375000 = 36375 cents (€363.75); net pre-IR = 963625 cents.",
+        "LFSS 2026 employer contribution = 40% × 1000000 = 400000 cents."
+      ]
+    },
+    {
+      "id": "FR-RC-BELOW-MIN",
+      "kind": "guardrail-hand-calc",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "fr-rc-2026",
+      "evaluationDate": "2026-06-15",
+      "sourceRefs": [
+        "S1",
+        "S2"
+      ],
+      "input": {
+        "years": "10",
+        "months": "0",
+        "refSalary": "2500",
+        "negotiatedGross": "5000"
+      },
+      "expected": {
+        "statutoryMinMinor": "625000",
+        "belowMinimum": true,
+        "effectiveGrossMinor": "625000",
+        "supraLegalMinor": "0",
+        "csgCrdsMinor": "0"
+      },
+      "derivation": [
+        "Negotiated €5,000 < statutory floor €6,250 → DREETS rejects below-floor homologation; belowMinimum=true and effectiveGross floored to €6,250."
+      ]
+    },
+    {
+      "id": "FR-RC-8M-BOUNDARY",
+      "kind": "boundary-hand-calc",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "fr-rc-2026",
+      "evaluationDate": "2026-06-15",
+      "sourceRefs": [
+        "S1"
+      ],
+      "input": {
+        "years": "0",
+        "months": "8",
+        "refSalary": "3000",
+        "negotiatedGross": ""
+      },
+      "expected": {
+        "totalMonths": "8",
+        "shortSeniority": false,
+        "statutoryMinMinor": "50000"
+      },
+      "derivation": [
+        "At exactly 8 months, shortSeniority flag clears (false); payout = 8×3×300000/144 = 50000 cents (€500.00)."
+      ]
+    },
+    {
+      "id": "FR-RC-DEFAULT-5Y",
+      "kind": "historical-baseline",
+      "origin": "historical-regression",
+      "ruleVersion": "fr-rc-2026",
+      "evaluationDate": "2026-06-15",
+      "sourceRefs": [
+        "S1"
+      ],
+      "input": {
+        "years": "5",
+        "months": "0",
+        "refSalary": "2500",
+        "negotiatedGross": ""
+      },
+      "expected": {
+        "totalMonths": "60",
+        "statutoryMinMinor": "312500",
+        "employerContrib40Minor": "125000",
+        "estimatedEmployerTotalMinor": "437500"
+      },
+      "derivation": [
+        "Default screen scenario: 5 × (€2,500 / 4) = €3,125.00 = 312500 cents; employer 40% = 125000 cents."
+      ]
+    },
+    {
+      "id": "FR-RC-PASS2-EXCEED",
+      "kind": "threshold-hand-calc",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "fr-rc-2026",
+      "evaluationDate": "2026-06-15",
+      "sourceRefs": [
+        "S1"
+      ],
+      "input": {
+        "years": "10",
+        "months": "0",
+        "refSalary": "6000",
+        "negotiatedGross": "100000"
+      },
+      "expected": {
+        "statutoryMinMinor": "1500000",
+        "ssExemptAmountMinor": "9612000",
+        "ssTaxableExcessMinor": "388000",
+        "exceeds2Pass": true,
+        "exceeds10Pass": false,
+        "csgCrdsMinor": "824500",
+        "estimatedNetBeforeIrMinor": "9175500",
+        "employerContrib40Minor": "3844800",
+        "taxableIrMinor": "0"
+      },
+      "derivation": [
+        "2 PASS 2026 = €96,120.00 (9612000 cents); €100,000 exceeds by €3,880.00 (388000 cents).",
+        "CSG base = 10000000 - min(1500000, 9612000) = 8500000; 9.7% = 824500 cents.",
+        "Employer 40% on SS-exempt 9612000 = 3844800 cents; 2× annual (€144,000) covers IR."
+      ]
+    },
+    {
+      "id": "FR-RC-PASS10-EXCEED",
+      "kind": "threshold-hand-calc",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "fr-rc-2026",
+      "evaluationDate": "2026-06-15",
+      "sourceRefs": [
+        "S1"
+      ],
+      "input": {
+        "years": "10",
+        "months": "0",
+        "refSalary": "10000",
+        "negotiatedGross": "480600.01"
+      },
+      "expected": {
+        "exceeds10Pass": true,
+        "exceeds2Pass": true,
+        "ssExemptAmountMinor": "0",
+        "ssTaxableExcessMinor": "48060001",
+        "employerContrib40Minor": "0",
+        "csgCrdsMinor": "4661820",
+        "irExemptLimitMinor": "24030001",
+        "taxableIrMinor": "24030000"
+      },
+      "derivation": [
+        "10 PASS 2026 = €480,600.00; €480,600.01 loses total SS exemption (ssExempt=0, employer40=0).",
+        "CSG/CRDS on full payout: HALF_UP(48060001 × 97 / 1000) = 4661820 cents.",
+        "IR exempt limit = max(€25,000, min(6P, HALF_UP(50% × 48060001)=24030001), min(6P, €240,000)) = 24030001; taxableIR = 24030000."
+      ]
+    },
+    {
+      "id": "FR-RC-REF-BONUS",
+      "kind": "reference-salary-hand-calc",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "fr-rc-2026",
+      "evaluationDate": "2026-06-15",
+      "sourceRefs": [
+        "S2"
+      ],
+      "input": {
+        "years": "12",
+        "months": "6",
+        "refSalary": "3200",
+        "negotiatedGross": "",
+        "avg12": "3100",
+        "avg3": "3000",
+        "annualBonus": "2400"
+      },
+      "expected": {
+        "refOpt12Minor": "310000",
+        "refOpt3Minor": "320000",
+        "refBestMinor": "320000",
+        "refBestIs12m": false,
+        "statutoryMinMinor": "1066667"
+      },
+      "derivation": [
+        "3m avg €3,000 + €2,400/12 = €3,200 beats 12m avg €3,100.",
+        "12y6m = 150m: (120×3 + 30×4) × 320000 / 144 = 480 × 320000 / 144 = 1066666.666... → 1066667."
+      ]
+    },
+    {
+      "id": "FR-RC-SAMPLE-12Y6M",
+      "kind": "historical-regression",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "fr-rc-2026",
+      "evaluationDate": "2026-06-15",
+      "sourceRefs": [
+        "S1",
+        "S2"
+      ],
+      "input": {
+        "years": "12",
+        "months": "6",
+        "refSalary": "3200",
+        "negotiatedGross": "15000"
+      },
+      "expected": {
+        "statutoryMinMinor": "1066667",
+        "effectiveGrossMinor": "1500000",
+        "supraLegalMinor": "433333",
+        "csgCrdsMinor": "42033",
+        "estimatedNetBeforeIrMinor": "1457967",
+        "employerContrib40Minor": "600000",
+        "estimatedEmployerTotalMinor": "2100000"
+      },
+      "derivation": [
+        "Load example scenario: 12y6m × €3,200 → floor 1066667; negotiated €15,000 → supra 433333.",
+        "CSG/CRDS = HALF_UP(433333 × 97 / 1000) = 42033; net = 1457967; employer 40% = 600000; total = 2100000."
+      ]
+    }
+  ],
+  "r230Probes": {
+    "amount": {
+      "basis": "FR-RC-AMOUNT-001",
+      "digits": 2,
+      "decimal": ".",
+      "group": ",",
+      "allowGrouping": true,
+      "allowSpaceGrouping": true,
+      "signed": false,
+      "empty": 0,
+      "zero": 0,
+      "min": "0",
+      "max": "9999999999",
+      "grouped": [
+        "1,234.56",
+        123456
+      ],
+      "extra": [
+        [
+          "3 200.50",
+          320050
+        ],
+        [
+          "48 060",
+          4806000
+        ],
+        [
+          "65,000.5",
+          6500050
+        ],
+        [
+          "12,34",
+          null
+        ]
+      ]
+    },
+    "fields": {
+      "monthsRange": {
+        "basis": "FR-RUPTURE-CONV-P2-001",
+        "field": "months",
+        "outputId": "statutoryMinMinor",
+        "valid": [
+          "0",
+          312500
+        ],
+        "cases": [
+          [
+            "11",
+            369792
+          ],
+          [
+            "12",
+            null
+          ],
+          [
+            "-1",
+            null
+          ],
+          [
+            "1.5",
+            null
+          ],
+          [
+            "",
+            null
+          ]
+        ]
+      },
+      "yearsRange": {
+        "basis": "FR-RC-FIELD-YEARS-001",
+        "field": "years",
+        "outputId": "statutoryMinMinor",
+        "valid": [
+          "5",
+          312500
+        ],
+        "cases": [
+          [
+            "50",
+            3958333
+          ],
+          [
+            "51",
+            null
+          ],
+          [
+            "-1",
+            null
+          ]
+        ]
+      }
+    },
+    "boundaries": {
+      "shortSeniority8m": {
+        "basis": "FR-RC-BOUNDARY-8M",
+        "field": "months",
+        "outputId": "shortSeniority",
+        "before": [
+          {
+            "years": "0",
+            "months": "7",
+            "refSalary": "3000"
+          },
+          true
+        ],
+        "at": [
+          {
+            "years": "0",
+            "months": "8",
+            "refSalary": "3000"
+          },
+          false
+        ],
+        "after": [
+          {
+            "years": "0",
+            "months": "9",
+            "refSalary": "3000"
+          },
+          false
+        ]
+      },
+      "tenYearTierStep": {
+        "basis": "FR-RC-BOUNDARY-10Y",
+        "field": "years",
+        "outputId": "statutoryMinMinor",
+        "before": [
+          {
+            "years": "9",
+            "months": "11",
+            "refSalary": "3000"
+          },
+          743750
+        ],
+        "at": [
+          {
+            "years": "10",
+            "months": "0",
+            "refSalary": "3000"
+          },
+          750000
+        ],
+        "after": [
+          {
+            "years": "10",
+            "months": "1",
+            "refSalary": "3000"
+          },
+          758333
+        ]
+      },
+      "pass10LossCliff": {
+        "basis": "FR-RC-BOUNDARY-10PASS",
+        "field": "negotiatedGross",
+        "outputId": "employerContrib40Minor",
+        "before": [
+          {
+            "years": "10",
+            "months": "0",
+            "refSalary": "10000",
+            "negotiatedGross": "480599.99"
+          },
+          3844800
+        ],
+        "at": [
+          {
+            "years": "10",
+            "months": "0",
+            "refSalary": "10000",
+            "negotiatedGross": "480600.00"
+          },
+          3844800
+        ],
+        "after": [
+          {
+            "years": "10",
+            "months": "0",
+            "refSalary": "10000",
+            "negotiatedGross": "480600.01"
+          },
+          0
+        ]
+      },
+      "ruleSetYearRollover": {
+        "basis": "FR-RC-BOUNDARY-YEAR-2026",
+        "field": "refSalary",
+        "outputId": "statutoryMinMinor",
+        "before": [
+          {
+            "refSalary": "2500",
+            "evaluationDate": "2026-01-01"
+          },
+          312500
+        ],
+        "at": [
+          {
+            "refSalary": "2500",
+            "evaluationDate": "2026-12-31"
+          },
+          312500
+        ],
+        "after": [
+          {
+            "refSalary": "2500",
+            "evaluationDate": "2027-01-01"
+          },
+          null
+        ]
+      }
+    }
+  }
+}

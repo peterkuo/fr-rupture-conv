@@ -1,0 +1,59 @@
+{
+  "version": "1.0.0",
+  "sourceVersion": "calculator-kit-1.1.0",
+  "shared": [
+    "calc-kit.js",
+    "tools/calculator-kit/calc-kit.css",
+    "tools/calculator-kit/runtime/json-schema-check.mjs",
+    "tools/calculator-kit/runtime/numeric.mjs",
+    "tools/calculator-kit/runtime/calendar.mjs",
+    "tools/calculator-kit/runtime/guardrails.mjs",
+    "tools/calculator-kit/runtime/primitives.mjs",
+    "tools/calculator-kit/runtime/validate.mjs",
+    "tools/calculator-kit/runtime/engine.mjs",
+    "tools/calculator-kit/runtime/runtime-ui.mjs"
+  ],
+  "artifacts": [
+    "calc-descriptor.js",
+    "tools/calculator-kit/descriptor.json",
+    "tools/calculator-kit/calculator-kit.lock.json",
+    "tools/oracles/index.json"
+  ],
+  "checks": {
+    "amountInput": {
+      "kind": "amount",
+      "basis": "FR-RC-AMOUNT-001",
+      "regional": true
+    },
+    "monthsRange": {
+      "kind": "field",
+      "basis": "FR-RUPTURE-CONV-P2-001",
+      "regional": true
+    },
+    "yearsRange": {
+      "kind": "field",
+      "basis": "FR-RC-FIELD-YEARS-001",
+      "regional": true
+    },
+    "shortSeniority8m": {
+      "kind": "boundary",
+      "basis": "FR-RC-BOUNDARY-8M",
+      "regional": true
+    },
+    "tenYearTierStep": {
+      "kind": "boundary",
+      "basis": "FR-RC-BOUNDARY-10Y",
+      "regional": true
+    },
+    "pass10LossCliff": {
+      "kind": "boundary",
+      "basis": "FR-RC-BOUNDARY-10PASS",
+      "regional": true
+    },
+    "ruleSetYearRollover": {
+      "kind": "boundary",
+      "basis": "FR-RC-BOUNDARY-YEAR-2026",
+      "regional": true
+    }
+  }
+}

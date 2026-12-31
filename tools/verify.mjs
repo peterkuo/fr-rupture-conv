@@ -411,3 +411,15 @@ test('interactive controls with ids in index.html are wired in scripts', () => {
     assert.ok(wired, `Orphan <${tag} id="${id}"> in index.html is never referenced by any script`);
   }
 });
+
+test('calculator-kit runtime wiring, LAW_META, and exact BigInt parity', () => {
+  assert.equal(calc.LAW_META.region, 'FR');
+  assert.equal(calc.LAW_META.taxYear, 2026);
+  assert.equal(calc.LAW_META.effectiveFrom, '2026-01-01');
+  assert.equal(calc.LAW_META.reviewDue, '2027-01-15');
+  assert.ok(calc.LAW_META.officialUrl.startsWith('https://www.service-public.fr/'));
+  const s = calc.computeSeverance({ years: 0, months: 8, refSalary: 14199.93 });
+  assert.equal(s.statutoryMin, 2366.66); // Exact HALF_UP (fixes legacy float 2366.65)
+  const ref = calc.computeReferenceSalary(11936.51, 13356.63, 1396.02);
+  assert.equal(ref.opt3, 13472.97); // Exact HALF_UP (fixes legacy float 13472.96)
+});

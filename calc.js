@@ -1,15 +1,53 @@
 'use strict';
 
-// French statutory constants (2026): Code du travail & LFSS 2026
-const CONSTANTS_2026 = Object.freeze({
-  year: 2026,
-  PASS: 48060,
-  SS_EXEMPT_LIMIT: 96120,          // 2 PASS
-  IR_PASS_CAP: 288360,             // 6 PASS
-  SS_TOTAL_LOSS_THRESHOLD: 480600, // 10 PASS
-  CSG_CRDS_RATE: 0.097,            // 9.2% CSG + 0.5% CRDS
-  EMPLOYER_CONTRIB_RATE: 0.40      // LFSS 2026: 40% contribution patronale
+// Resolve single-repo self-contained calculator-kit runtime & descriptor in both browser and Node.
+function resolveCalcKitBundle() {
+  const g = typeof globalThis !== 'undefined' ? globalThis : {};
+  if (g.CalculatorKit && g.CalculatorDescriptor) {
+    return { kit: g.CalculatorKit, descriptor: g.CalculatorDescriptor };
+  }
+  if (typeof require === 'function') {
+    return {
+      kit: require('./calc-kit.js'),
+      descriptor: require('./calc-descriptor.js')
+    };
+  }
+  throw new Error('calculator-kit bundle or descriptor not loaded');
+}
+
+const _ck = resolveCalcKitBundle();
+const _ckKit = _ck.kit;
+const _ckDescriptor = _ck.descriptor;
+const _ckEngine = _ckKit.createCalculatorEngine(_ckDescriptor);
+
+// Standard LAW_META export pinned to approved docs/LAW-SPEC.md (R130/R196).
+const _lawMetaData = _ckDescriptor.LAW_META;
+const LAW_META = Object.freeze({
+  region: _lawMetaData.region,
+  taxYear: _lawMetaData.taxYear,
+  effectiveFrom: _lawMetaData.effectiveFrom,
+  effectiveTo: _lawMetaData.effectiveTo,
+  reviewDue: _lawMetaData.reviewDue,
+  authority: _lawMetaData.authority,
+  officialUrl: _lawMetaData.officialUrl,
+  timeZone: _lawMetaData.timeZone
 });
+
+// French statutory constants (2026): Code du travail & LFSS 2026 (derived from descriptor params).
+const _p2026 = _ckDescriptor.params.fr2026;
+const CONSTANTS_2026 = Object.freeze({
+  year: LAW_META.taxYear,
+  PASS: 48060,
+  SS_EXEMPT_LIMIT: Number(_p2026.ssExemptLimitMinor) / 100,          // 2 PASS = 96 120 €
+  IR_PASS_CAP: Number(_p2026.irPassCapMinor) / 100,                   // 6 PASS = 288 360 €
+  SS_TOTAL_LOSS_THRESHOLD: Number(_p2026.ssTotalLossThresholdMinor) / 100, // 10 PASS = 480 600 €
+  CSG_CRDS_RATE: Number(_p2026.csgCrdsRateNum) / Number(_p2026.csgCrdsRateDen),
+  EMPLOYER_CONTRIB_RATE: Number(_p2026.employerContribRateNum) / Number(_p2026.employerContribRateDen)
+});
+
+function minorToEuro(bigVal) {
+  return _ckKit.toSafeIntegerOrThrow(bigVal) / 100;
+}
 
 function roundCents(n) {
   return Math.round((Number(n) + Number.EPSILON) * 100) / 100;
@@ -27,136 +65,123 @@ function parseNonNegNumber(val) {
   return Number.isFinite(n) && n > 0 ? n : 0;
 }
 
-// Compute best reference salary under Art. R1234-4: max(12m average, 3m average + bonus/12)
-function computeReferenceSalary(avg12Raw, avg3Raw, annualBonusRaw) {
-  const avg12 = parseNonNegNumber(avg12Raw);
-  const avg3 = parseNonNegNumber(avg3Raw);
-  const annualBonus = parseNonNegNumber(annualBonusRaw);
-  const opt12 = roundCents(avg12);
-  const opt3 = roundCents(avg3 + annualBonus / 12);
-  const best = Math.max(opt12, opt3);
-  const bestOption = opt12 >= opt3 ? '12m' : '3m';
-  return { opt12, opt3, best, bestOption };
+function toMoneyInputString(val) {
+  if (val === '' || val === null || val === undefined) return '';
+  if (typeof val === 'number') {
+    if (!Number.isFinite(val) || val <= 0) return '0';
+    return val.toFixed(2).replace(/\.00$/, '');
+  }
+  const s = String(val).trim();
+  if (!s) return '';
+  const n = parseNonNegNumber(s);
+  return n > 0 ? roundCents(n).toFixed(2).replace(/\.00$/, '') : '0';
 }
 
-// Compute completed years and months between two YYYY-MM-DD dates (inclusive of full months)
-function computeSeniorityFromDates(startISO, endISO) {
-  const s = parseISODateUTC(startISO);
-  const e = parseISODateUTC(endISO);
-  if (!s || !e || e.getTime() < s.getTime()) return null;
-  let years = e.getUTCFullYear() - s.getUTCFullYear();
-  let months = e.getUTCMonth() - s.getUTCMonth();
-  let days = e.getUTCDate() - s.getUTCDate();
-  if (days < 0) {
-    months -= 1;
+// Compute best reference salary under Art. R1234-4 via exact calculator-kit BigInt DAG.
+function computeReferenceSalary(avg12Raw, avg3Raw, annualBonusRaw) {
+  const evalRes = _ckEngine.evaluate({
+    years: '0',
+    months: '0',
+    refSalary: '0',
+    negotiatedGross: '',
+    avg12: toMoneyInputString(avg12Raw),
+    avg3: toMoneyInputString(avg3Raw),
+    annualBonus: toMoneyInputString(annualBonusRaw)
+  }, { evaluationDate: LAW_META.effectiveFrom });
+
+  if (!evalRes.actionsAllowed || !evalRes.snapshot) {
+    return { opt12: 0, opt3: 0, best: 0, bestOption: '12m' };
   }
-  if (months < 0) {
-    years -= 1;
-    months += 12;
-  }
-  const totalMonths = years * 12 + months;
+  const o = evalRes.snapshot.outputs;
   return {
-    years: Math.min(50, Math.max(0, years)),
-    months: Math.max(0, months),
+    opt12: minorToEuro(o.refOpt12Minor),
+    opt3: minorToEuro(o.refOpt3Minor),
+    best: minorToEuro(o.refBestMinor),
+    bestOption: o.refBestIs12m ? '12m' : '3m'
+  };
+}
+
+// Compute completed years and months between two YYYY-MM-DD dates using calculator-kit UTC tenure helper.
+function computeSeniorityFromDates(startISO, endISO) {
+  const res = _ckKit.computeCompletedTenure(startISO, endISO, { feb29Policy: 'feb28' });
+  if (res.status !== 'ok') return null;
+  const yearsRaw = _ckKit.toSafeIntegerOrThrow(res.value.fullYears);
+  const remMonths = _ckKit.toSafeIntegerOrThrow(res.value.remMonths);
+  const totalMonths = _ckKit.toSafeIntegerOrThrow(res.value.fullMonths);
+  return {
+    years: Math.min(50, Math.max(0, yearsRaw)),
+    months: Math.max(0, remMonths),
     totalMonths
   };
 }
 
 // Statutory minimum severance (Art. L1234-9, R1234-2, L1237-13) + 2026 social/tax estimates
+// powered 100% by the exact BigInt calculator-kit DAG engine.
 function computeSeverance(input) {
   const years = clampInt(input?.years ?? 0, 0, 50);
   const months = clampInt(input?.months ?? 0, 0, 11);
   const refSalary = parseNonNegNumber(input?.refSalary ?? 0);
   const negotiatedRaw = input?.negotiatedGross;
-  const hasNegotiated = negotiatedRaw !== '' && negotiatedRaw !== null && negotiatedRaw !== undefined && Number.isFinite(Number(String(negotiatedRaw).replace(',', '.'))) && Number(String(negotiatedRaw).replace(',', '.')) > 0;
-  const negotiatedInput = hasNegotiated ? parseNonNegNumber(negotiatedRaw) : null;
+  const negStr = toMoneyInputString(negotiatedRaw);
+  const negotiatedNum = negStr && Number(negStr) > 0 ? Number(negStr) : null;
 
-  const seniorityYears = years + months / 12;
+  const evalRes = _ckEngine.evaluate({
+    years: String(years),
+    months: String(months),
+    refSalary: toMoneyInputString(refSalary),
+    negotiatedGross: negotiatedNum !== null ? negStr : ''
+  }, { evaluationDate: LAW_META.effectiveFrom });
+
+  if (!evalRes.actionsAllowed || !evalRes.snapshot) {
+    throw new Error('Severance DAG evaluation failed: ' + (evalRes.reason || evalRes.status));
+  }
+
+  const o = evalRes.snapshot.outputs;
+  const totalMonths = _ckKit.toSafeIntegerOrThrow(o.totalMonths);
+  const seniorityYears = totalMonths / 12;
   const firstTenYears = Math.min(seniorityYears, 10);
   const beyondTenYears = Math.max(0, seniorityYears - 10);
   const firstTenFactor = firstTenYears * 0.25;
   const beyondTenFactor = beyondTenYears / 3;
   const totalFactor = firstTenFactor + beyondTenFactor;
 
-  const statutoryMin = roundCents(totalFactor * refSalary);
-  const belowMinimum = hasNegotiated && negotiatedInput < statutoryMin;
-  const effectiveGross = hasNegotiated ? Math.max(negotiatedInput, statutoryMin) : statutoryMin;
-  const supraLegal = Math.max(0, roundCents(effectiveGross - statutoryMin));
-
-  const { SS_EXEMPT_LIMIT, IR_PASS_CAP, SS_TOTAL_LOSS_THRESHOLD, CSG_CRDS_RATE, EMPLOYER_CONTRIB_RATE } = CONSTANTS_2026;
-  const exceeds10Pass = effectiveGross > SS_TOTAL_LOSS_THRESHOLD;
-
-  // IR exemption limit (Art. 80 duodecies CGI): max(legal, 50% indemnity, 2x prior annual gross), last two capped at 6 PASS
-  const annualGrossProxy = refSalary * 12;
-  const irOption2 = Math.min(IR_PASS_CAP, roundCents(effectiveGross * 0.5));
-  const irOption3 = Math.min(IR_PASS_CAP, roundCents(annualGrossProxy * 2));
-  const irExemptLimit = Math.max(statutoryMin, irOption2, irOption3);
-  const taxableIR = Math.max(0, roundCents(effectiveGross - irExemptLimit));
-
-  // Social security & CSG/CRDS
-  let ssExemptAmount = 0;
-  let csgCrdsAmount = 0;
-  let exceeds2Pass = false;
-
-  if (exceeds10Pass) {
-    ssExemptAmount = 0;
-    exceeds2Pass = true;
-    csgCrdsAmount = roundCents(effectiveGross * CSG_CRDS_RATE);
-  } else {
-    const ssLimit = Math.min(SS_EXEMPT_LIMIT, irExemptLimit);
-    ssExemptAmount = Math.min(effectiveGross, ssLimit);
-    exceeds2Pass = effectiveGross > ssLimit;
-    const csgExemptLimit = Math.min(statutoryMin, ssLimit);
-    const csgBase = Math.max(0, roundCents(effectiveGross - csgExemptLimit));
-    csgCrdsAmount = roundCents(csgBase * CSG_CRDS_RATE);
-  }
-
-  const ssTaxableExcess = Math.max(0, roundCents(effectiveGross - ssExemptAmount));
-  const employerContrib40 = roundCents(ssExemptAmount * EMPLOYER_CONTRIB_RATE);
-  const estimatedNetBeforeIR = Math.max(0, roundCents(effectiveGross - csgCrdsAmount));
-  const estimatedEmployerTotal = roundCents(effectiveGross + employerContrib40);
-
   return {
     years,
     months,
-    totalMonths: years * 12 + months,
+    totalMonths,
     seniorityYears,
     firstTenYears,
     beyondTenYears,
     firstTenFactor,
     beyondTenFactor,
     totalFactor,
-    refSalary,
-    statutoryMin,
-    hasNegotiated,
-    negotiatedInput,
-    belowMinimum,
-    effectiveGross,
-    supraLegal,
-    csgCrdsAmount,
-    estimatedNetBeforeIR,
-    employerContrib40,
-    estimatedEmployerTotal,
-    ssExemptAmount,
-    ssTaxableExcess,
-    irExemptLimit,
-    taxableIR,
-    exceeds2Pass,
-    exceeds10Pass
+    totalFactorDisplay: _ckKit.toSafeIntegerOrThrow(o.totalFactorHundredths) / 100,
+    refSalary: roundCents(refSalary),
+    statutoryMin: minorToEuro(o.statutoryMinMinor),
+    hasNegotiated: o.hasNegotiated,
+    negotiatedInput: negotiatedNum,
+    belowMinimum: o.belowMinimum,
+    effectiveGross: minorToEuro(o.effectiveGrossMinor),
+    supraLegal: minorToEuro(o.supraLegalMinor),
+    csgCrdsAmount: minorToEuro(o.csgCrdsMinor),
+    estimatedNetBeforeIR: minorToEuro(o.estimatedNetBeforeIrMinor),
+    employerContrib40: minorToEuro(o.employerContrib40Minor),
+    estimatedEmployerTotal: minorToEuro(o.estimatedEmployerTotalMinor),
+    ssExemptAmount: minorToEuro(o.ssExemptAmountMinor),
+    ssTaxableExcess: minorToEuro(o.ssTaxableExcessMinor),
+    irExemptLimit: minorToEuro(o.irExemptLimitMinor),
+    taxableIR: minorToEuro(o.taxableIrMinor),
+    exceeds2Pass: o.exceeds2Pass,
+    exceeds10Pass: o.exceeds10Pass
   };
 }
 
-// UTC date helpers (YYYY-MM-DD) to eliminate timezone and DST drift
+// UTC date helpers (YYYY-MM-DD) for FR-specific TéléRC / DREETS timeline & 11 public holidays.
+// (Upstream proposal filed to bring addCalendarDays/addWorkdays/Easter holidays into calculator-kit.)
 function parseISODateUTC(iso) {
-  if (typeof iso !== 'string') return null;
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso.trim());
-  if (!m) return null;
-  const y = Number(m[1]);
-  const mo = Number(m[2]);
-  const d = Number(m[3]);
-  const dt = new Date(Date.UTC(y, mo - 1, d));
-  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
-  return dt;
+  const res = _ckKit.parseStrictIsoDate(iso);
+  if (res.status !== 'ok') return null;
+  return new Date(Date.UTC(res.value.year, res.value.month - 1, res.value.day));
 }
 
 function formatISODateUTC(dt) {
@@ -245,7 +270,6 @@ function computeTimeline(signatureISO) {
   const earliestSend = addDaysUTC(retractEnd, 1);
 
   // DREETS 15 working days (jours ouvrables) starting the day after receipt (Art. L1237-14)
-  // If earliestSend falls on Sunday or holiday, TéléRC receipt/start aligns cleanly
   let cursor = earliestSend;
   let counted = 0;
   let dreets15 = cursor;
@@ -280,6 +304,7 @@ function computeTimeline(signatureISO) {
 
 if (typeof module !== 'undefined') {
   module.exports = {
+    LAW_META,
     CONSTANTS_2026,
     roundCents,
     computeReferenceSalary,
