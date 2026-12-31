@@ -109,7 +109,8 @@ const messages = {
     "summaryNegotiated": "Negotiated gross: {gross} | Est. net (pre-IR): {net}",
     "summaryEmployer": "Employer contrib. (40%): {contrib} | Total cost: {total}",
     "summaryTimeline": "Signed {sig} → Retraction ends {ret} → TéléRC {send} → Homologation {hom} → End ≥ {end}",
-    "factorDetail": "{y}y {m}m ({factor} mo × {sal})"
+    "factorDetail": "{y}y {m}m ({factor} mo × {sal})",
+    "shareApp": "Share this app"
   },
   "fr": {
     "name": "Français",
@@ -218,7 +219,8 @@ const messages = {
     "summaryNegotiated": "Brut négocié : {gross} | Net estimé (avant IR) : {net}",
     "summaryEmployer": "Contrib. patronale (40 %) : {contrib} | Coût total : {total}",
     "summaryTimeline": "Signature {sig} → Fin rétract. {ret} → TéléRC {send} → Homologation {hom} → Fin ≥ {end}",
-    "factorDetail": "{y}a {m}m ({factor} mois × {sal})"
+    "factorDetail": "{y}a {m}m ({factor} mois × {sal})",
+    "shareApp": "Partager cette app"
   }
 };
 
